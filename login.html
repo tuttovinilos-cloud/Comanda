@@ -104,6 +104,7 @@ const $ = (id) => document.getElementById(id);
 let operadoresDB = [];
 let enrollmentWanted=new URLSearchParams(location.search).get("biometria")==="1";
 let enrollmentReady=false;
+let enrollmentIdentity=null;
 let biometriaDisponible=false;
 let redirecting=false;
 
@@ -296,7 +297,11 @@ async function login(){
     const page=destino(clean);
     if(!page){estadoSesion("No tienes módulos habilitados. Contacta al administrador.");return;}
     $("passInput").value="";
-    if(enrollmentWanted && biometriaDisponible && isRoberto(clean)){
+    if(enrollmentWanted && biometriaDisponible){
+      const {data: verifiedSession,error: verifiedError}=await db.auth.getSession();
+      if(verifiedError || !verifiedSession?.session?.user?.id)throw verifiedError || new Error("Sesión no válida");
+      if(String(clean.id)!==String(op.id))throw new Error("Identidad del operador no coincide");
+      enrollmentIdentity={userId:verifiedSession.session.user.id,operatorId:String(clean.id)};
       enrollmentReady=true;
       $("bioLabel").textContent="Registrar Face ID / huella";
       $("loginBtn").textContent="Continuar sin biometría";
@@ -333,7 +338,7 @@ async function configurarBiometria(){
   $("bioActions").hidden=!biometriaDisponible;
   $("enrollBtn").hidden=!biometriaDisponible;
   if(enrollmentWanted){
-    estadoSesion(biometriaDisponible?"Selecciona Roberto e introduce tu PIN para registrar una passkey.":"Biometría no disponible en este navegador. Puedes entrar con tu PIN.");
+    estadoSesion(biometriaDisponible?"Selecciona tu operador e introduce tu propio PIN para registrar una passkey.":"Biometría no disponible en este navegador. Puedes entrar con tu PIN.");
   }
 }
 function mensajeBiometria(error){
@@ -358,7 +363,7 @@ async function usarBiometria(){
       const {data:sessionData,error:sessionError}=await db.auth.getSession();
       if(sessionError || !sessionData?.session?.user)throw sessionError || new Error("Sesión no válida");
       const perfil=await validarPerfil(db);
-      if(!perfil || !isRoberto(perfil))throw new Error("Registro no autorizado");
+      if(!perfil || !enrollmentIdentity || sessionData.session.user.id!==enrollmentIdentity.userId || String(perfil.id)!==enrollmentIdentity.operatorId)throw new Error("La identidad cambió. Inicia sesión de nuevo.");
       const {error}=await db.auth.registerPasskey();
       if(error)throw error;
       await entrarSesionVerificada();
@@ -389,7 +394,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
       if(salir){
         try{
           await limpiarSesion();
-          enrollmentReady=false;enrollmentWanted=false;
+          enrollmentReady=false;enrollmentWanted=false;enrollmentIdentity=null;
           $("bioLabel").textContent="Face ID / huella";
           $("loginBtn").textContent="Entrar con PIN";
           history.replaceState(null,"","login.html");
@@ -409,11 +414,9 @@ document.addEventListener("DOMContentLoaded", async ()=>{
   $("enrollBtn").addEventListener("click",()=>{
     if(busy||redirecting)return;
     enrollmentWanted=true;
-    const sel=$("operadorSelect");
-    const roberto=operadoresDB.find(isRoberto);
-    if(roberto)sel.value=roberto.nombre;
-    estadoSesion("Introduce tu PIN de Roberto para activar la biometría.");
-    $("passInput").focus();
+    estadoSesion("Selecciona tu operador e introduce tu propio PIN para activar la biometría.");
+    if(selectedOperator()) $("passInput").focus();
+    else $("operadorSelect").focus();
   });
   $("reloadBtn").addEventListener("click",()=>iniciarComprobacion(new URLSearchParams(location.search).has("logout")));
   $("clearBtn").addEventListener("click",()=>{
