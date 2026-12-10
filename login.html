@@ -348,6 +348,43 @@ select{
   .card-top{flex-direction:column}
   .status-pill{width:100%;justify-content:center}
 }
+
+/* Acceso v31 · diseño mobile-first; mantiene el flujo de PIN existente. */
+:root{--body:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{min-height:100vh;min-height:100dvh;padding: max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));}
+.login-shell{max-width:440px;margin:auto;min-width:0}
+.login-card{padding:32px;border-radius:26px;gap:0;min-width:0}
+.card-top{display:block;padding:0 0 25px}
+.wordmark{font-family:var(--head);font-size:clamp(20px,5.5vw,25px);font-weight:900;color:var(--blue2);letter-spacing:-.7px;line-height:1.15}
+.wordmark-sub{font-size:13px;font-weight:700;letter-spacing:2px;color:var(--muted2);margin-top:5px}
+.card-title{font-size:28px;line-height:1.2;color:var(--text);margin-top:27px}
+.card-sub{font-size:16px;line-height:1.5;margin-top:8px;color:var(--muted2)}
+.field{margin-bottom:20px}
+.field label{font-family:var(--body);font-size:16px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--text);margin-bottom:9px}
+select,input{font-size:18px;min-height:56px;padding:13px 15px;border-radius:14px}
+select{padding-right:40px}
+.password-row{gap:8px;min-width:0}
+.password-row input{min-width:0}
+.icon-btn{min-width:56px;min-height:56px;font-size:17px}
+.login-btn{min-height:58px;font-family:var(--body);font-size:18px;font-weight:700;text-transform:none;letter-spacing:0;margin-top:4px}
+.secondary-actions{margin-top:14px;gap:8px}
+.small-btn{min-height:48px;font-family:var(--body);font-size:14px;font-weight:600;text-transform:none;padding:8px}
+.operator-preview{display:none}
+.session-note{font-size:14px;line-height:1.45;color:var(--muted2);margin:0 0 16px}
+.session-status{font-size:15px;line-height:1.45;color:var(--muted2);padding:12px 0;min-height:45px}
+.session-status:empty{display:none}
+.security-note{display:flex;align-items:center;justify-content:center;gap:7px;color:var(--muted2);font-size:13px;margin-top:22px;text-align:center}
+.toast{font-size:16px;bottom:calc(16px + env(safe-area-inset-bottom));line-height:1.4}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #93b4ff;outline-offset:3px}
+@media(max-width:600px){
+ body{background:#fff;align-items:flex-start}
+ .login-shell{max-width:440px;margin:auto}
+ .login-card{border:0;box-shadow:none;background:#fff;padding:22px 4px;border-radius:0}
+ .card-title{font-size:30px}
+ .card-top{padding-bottom:26px}
+}
+@media(max-width:360px){.login-card{padding:14px 0}.card-title{font-size:27px}.small-btn{font-size:13px}}
+
 </style>
 </head>
 <body>
@@ -369,24 +406,26 @@ select{
   <section class="login-card">
     <div class="card-top">
       <div>
-        <div class="card-title">Iniciar sesión</div>
-        <div class="card-sub">Selecciona tu operador para entrar.</div>
+        <div class="wordmark">TUTTOVINILOS</div>
+        <div class="wordmark-sub">COMANDA</div>
+        <h1 class="card-title">Iniciar sesión</h1>
+        <div class="card-sub">Selecciona tu operador e introduce tu PIN.</div>
       </div>
 
     </div>
 
     <div class="field">
-      <label>Operador</label>
+      <label for="operadorSelect">Operador</label>
       <select id="operadorSelect">
         <option value="">Cargando operadores...</option>
       </select>
     </div>
 
     <div class="field">
-      <label>Clave / PIN</label>
+      <label for="passInput">Clave / PIN</label>
       <div class="password-row">
         <input id="passInput" type="password" placeholder="Clave" autocomplete="current-password"/>
-        <button class="icon-btn" type="button" id="togglePass" title="Mostrar clave">👁</button>
+        <button class="icon-btn" type="button" id="togglePass" title="Mostrar clave" aria-label="Mostrar clave" aria-pressed="false">👁</button>
       </div>
     </div>
 
@@ -397,18 +436,19 @@ select{
       </div>
     </div>
 
-    <button class="login-btn" id="loginBtn" type="button">Entrar</button>
+    <p class="session-note">La sesión se mantiene en este navegador. En equipos compartidos, cierra sesión al terminar.</p>
+    <div id="sessionStatus" class="session-status" role="status" aria-live="polite"></div>
+    <button class="login-btn" id="loginBtn" type="button">Iniciar sesión</button>
 
     <div class="secondary-actions">
-      <button class="small-btn" type="button" id="reloadBtn">⟳ Recargar</button>
-      <button class="small-btn" type="button" id="clearBtn">Salir / limpiar</button>
+      <button class="small-btn" type="button" id="reloadBtn">Reintentar conexión</button>
+      <button class="small-btn" type="button" id="clearBtn">Cerrar sesión</button>
     </div>
-
-
+    <p class="security-note">🔒 Acceso seguro · Tuttovinilos</p>
   </section>
 </main>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase.js?v=24"></script>
@@ -457,7 +497,7 @@ function firstAllowedPage(op){
     ["puede_configuracion","configuracion.html"]
   ];
   const found = pages.find(([key]) => op?.[key] === true);
-  return found ? found[1] : "index.html";
+  return found ? found[1] : null;
 }
 function safeOperatorForStorage(op){
   const copy = {...(op || {})};
@@ -472,10 +512,8 @@ function safeOperatorForStorage(op){
 function renderSelect(){
   const sel = $("operadorSelect");
   const activos = operadoresDB.filter(o => o.activo !== false && o.nombre);
-  sel.innerHTML = `<option value="">Seleccionar operador</option>` + activos.map(op => {
-    const nombre = String(op.nombre || "");
-    return `<option value="${nombre.replaceAll('"','&quot;')}">${nombre}</option>`;
-  }).join("");
+  sel.replaceChildren(new Option("Seleccionar operador",""));
+  activos.forEach(op => { const nombre=String(op.nombre || ""); sel.add(new Option(nombre,nombre)); });
 
   const previo = (()=>{
     try{return JSON.parse(localStorage.getItem(AUTH_KEY) || "null");}catch(e){return null;}
@@ -496,7 +534,7 @@ function updatePreview(){
     preview.innerHTML = `<div class="op-name">Sin operador</div><div class="op-meta"><span class="op-badge">Selecciona un usuario</span></div>`;
     return;
   }
-  preview.innerHTML = `<div class="op-name">${String(op.nombre || "Operador")}</div><div class="op-meta"><span class="op-badge ok">Operador seleccionado</span></div>`;
+  preview.textContent = String(op.nombre || "Operador");
 }
 async function cargarOperadores(){
   setStatus("Cargando", false);
@@ -516,6 +554,66 @@ async function cargarOperadores(){
     showToast("No se pudo conectar con el acceso seguro.", "err");
   }
 }
+
+const RETORNO = new URLSearchParams(location.search).get("next") || "";
+const RUTAS_PERMITIDAS = {
+  "index.html":"puede_pedidos","precios.html":"puede_precios","clientes.html":"puede_clientes",
+  "label.html":"puede_label","cotizador.html":"puede_cotizador","organizador de ideas.html":"puede_organizador",
+  "estadisticas.html":"puede_estadisticas","marketing.html":"puede_marketing","materiales.html":"puede_materiales",
+  "compras.html":"puede_compras","contabilidad.html":"puede_contabilidad","configuracion.html":"puede_configuracion"
+};
+function estadoSesion(text){ $("sessionStatus").textContent=text || ""; }
+function guardarPerfil(perfil){
+  const clean = safeOperatorForStorage(perfil);
+  localStorage.setItem(AUTH_KEY, JSON.stringify(clean));
+  localStorage.setItem("user",normalizar(clean.nombre));
+  localStorage.setItem("role",isRoberto(clean)?"total":"operador");
+  return clean;
+}
+function destino(perfil){
+  const key=RETORNO.toLowerCase();
+  if(Object.prototype.hasOwnProperty.call(RUTAS_PERMITIDAS,key) &&
+    (isRoberto(perfil) || perfil[RUTAS_PERMITIDAS[key]]===true)){
+    if(key==="cotizador.html") return "Cotizador.html";
+    if(key==="organizador de ideas.html") return "Organizador de ideas.html";
+    return key;
+  }
+  return firstAllowedPage(perfil);
+}
+async function validarPerfil(db){
+  let ultimo;
+  for(let i=0;i<3;i++){
+    try{
+      const {data,error}=await db.rpc("comanda_mi_operador");
+      if(error) throw error;
+      const perfil=Array.isArray(data)?data[0]:data;
+      return perfil?.id && perfil.activo!==false ? perfil : null;
+    }catch(e){ultimo=e;if(i<2)await new Promise(r=>setTimeout(r,500*(i+1)));}
+  }
+  throw ultimo;
+}
+async function restaurarSesion(){
+  estadoSesion("Comprobando sesión existente…");
+  try{
+    const db=await getDb();
+    const {data,error}=await db.auth.getSession();
+    if(error) throw error;
+    if(!data?.session?.user){estadoSesion("");return false;}
+    const perfil=await validarPerfil(db);
+    if(!perfil){estadoSesion("El operador no está autorizado. Inicia sesión con otro usuario.");return false;}
+    const page=destino(perfil);
+    if(!page){estadoSesion("No tienes módulos habilitados. Contacta al administrador.");return false;}
+    guardarPerfil(perfil);
+    estadoSesion("Sesión recuperada. Entrando…");
+    location.replace(page);
+    return true;
+  }catch(error){
+    console.warn("No se pudo recuperar la sesión:",error);
+    estadoSesion("No se pudo verificar la sesión. Puedes reintentar la conexión sin introducir el PIN.");
+    return false;
+  }
+}
+
 async function login(){
   const op = selectedOperator();
   const clave = $("passInput").value;
@@ -545,33 +643,26 @@ async function login(){
     if(authError) throw authError;
 
     // 3) El perfil/permisos se leen desde la identidad autenticada, no desde localStorage.
-    const { data: perfilData, error: perfilError } = await db.rpc("comanda_mi_operador");
-    if(perfilError) throw perfilError;
-    const perfil = Array.isArray(perfilData) ? perfilData[0] : perfilData;
-    if(!perfil?.id || perfil.activo === false) throw new Error("Operador no autorizado");
-
-    const clean = safeOperatorForStorage(perfil);
-    localStorage.setItem(AUTH_KEY, JSON.stringify(clean));
-    // Compatibilidad temporal con archivos viejos. Ya no se usan como autenticación real.
-    localStorage.setItem("user", normalizar(clean.nombre));
-    localStorage.setItem("role", isRoberto(clean) ? "total" : "operador");
-
+    const perfil = await validarPerfil(db);
+    if(!perfil) throw new Error("Operador no autorizado");
+    const clean = guardarPerfil(perfil);
+    const page=destino(clean);
+    if(!page){estadoSesion("No tienes módulos habilitados. Contacta al administrador.");return;}
+    $("passInput").value="";
     showToast("Acceso correcto", "ok");
-    setTimeout(()=>{ location.href = firstAllowedPage(clean); }, 200);
+    location.replace(page);
   }catch(error){
     console.error("Login:", error);
-    try{ (await getDb()).auth.signOut(); }catch(_e){}
-    showToast("Clave incorrecta o acceso no disponible", "err");
+    showToast("Acceso no disponible. Verifica tu clave o reintenta la conexión.", "err");
   }finally{
     btn.disabled = false;
     btn.textContent = texto;
   }
 }
 async function limpiarSesion(){
-  try{
-    const db = await getDb();
-    await db.auth.signOut();
-  }catch(_e){}
+  const db = await getDb();
+  const {error}=await db.auth.signOut({scope:"local"});
+  if(error) throw error;
   localStorage.removeItem(AUTH_KEY);
   localStorage.removeItem("user");
   localStorage.removeItem("role");
@@ -579,20 +670,46 @@ async function limpiarSesion(){
 }
 
 document.addEventListener("DOMContentLoaded", async ()=>{
-  if(new URLSearchParams(location.search).has("logout")){
-    await limpiarSesion();
-    showToast("Sesión cerrada", "ok");
+  const logoutRequested=new URLSearchParams(location.search).has("logout");
+  const controls=[$("loginBtn"),$("reloadBtn"),$("clearBtn"),$("operadorSelect"),$("passInput"),$("togglePass")];
+  const bloquear=(v)=>controls.forEach(el=>{el.disabled=v;});
+  let busy=false;
+  async function iniciarComprobacion(salir=false){
+    if(busy)return;
+    busy=true;bloquear(true);
+    try{
+      if(salir){
+        try{
+          await limpiarSesion();
+          history.replaceState(null,"","login.html");
+          estadoSesion("Sesión cerrada en este dispositivo.");
+        }catch(e){
+          estadoSesion("No se pudo cerrar la sesión. Reintenta con conexión.");
+          // Conserva ?logout=1 para no restaurar la sesión por accidente.
+          await cargarOperadores();
+          return;
+        }
+      } else if(await restaurarSesion()) return;
+      await cargarOperadores();
+    } finally {busy=false;bloquear(false);}
   }
   $("operadorSelect").addEventListener("change", updatePreview);
-  $("loginBtn").addEventListener("click", login);
-  $("reloadBtn").addEventListener("click", cargarOperadores);
-  $("clearBtn").addEventListener("click", async ()=>{ await limpiarSesion(); showToast("Sesión limpiada", "ok"); });
-  $("passInput").addEventListener("keydown", e => { if(e.key === "Enter") login(); });
+  $("loginBtn").addEventListener("click", async ()=>{if(busy)return;busy=true;bloquear(true);try{await login();}finally{busy=false;bloquear(false);}});
+  $("reloadBtn").addEventListener("click",()=>iniciarComprobacion(new URLSearchParams(location.search).has("logout")));
+  $("clearBtn").addEventListener("click",async ()=>{
+    if(busy)return;
+    history.replaceState(null,"","login.html?logout=1");
+    await iniciarComprobacion(true);
+  });
+  $("passInput").addEventListener("keydown", e => { if(e.key === "Enter") $("loginBtn").click(); });
   $("togglePass").addEventListener("click", ()=>{
     const p = $("passInput");
-    p.type = p.type === "password" ? "text" : "password";
+    const visible=p.type==="password";
+    p.type=visible?"text":"password";
+    $("togglePass").setAttribute("aria-label",visible?"Ocultar clave":"Mostrar clave");
+    $("togglePass").setAttribute("aria-pressed",String(visible));
   });
-  await cargarOperadores();
+  await iniciarComprobacion(logoutRequested);
 });
 </script>
 </body>
