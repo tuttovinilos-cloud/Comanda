@@ -22,8 +22,14 @@
       try {
         await loadScript(window.COMANDA_PASSKEY_OPT_IN === true ? "https://unpkg.com/@supabase/supabase-js@2.105.0" : "https://unpkg.com/@supabase/supabase-js@2");
       } catch (_e2) {
-        console.error("Supabase SDK could not be loaded from CDN.");
-        return;
+        if (window.COMANDA_PASSKEY_OPT_IN === true) {
+          // Conserva el PIN si el CDN de la versión con passkeys no está disponible.
+          try { await loadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"); }
+          catch (_e3) { console.error("Supabase SDK could not be loaded from CDN."); return; }
+        } else {
+          console.error("Supabase SDK could not be loaded from CDN.");
+          return;
+        }
       }
     }
   }
