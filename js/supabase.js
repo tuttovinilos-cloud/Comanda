@@ -17,10 +17,10 @@
 
   if (!window.supabase) {
     try {
-      await loadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2");
+      await loadScript(window.COMANDA_PASSKEY_OPT_IN === true ? "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0" : "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2");
     } catch (_e1) {
       try {
-        await loadScript("https://unpkg.com/@supabase/supabase-js@2");
+        await loadScript(window.COMANDA_PASSKEY_OPT_IN === true ? "https://unpkg.com/@supabase/supabase-js@2.105.0" : "https://unpkg.com/@supabase/supabase-js@2");
       } catch (_e2) {
         console.error("Supabase SDK could not be loaded from CDN.");
         return;
@@ -33,7 +33,13 @@
     return;
   }
 
-  window.supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  // Passkeys se habilita exclusivamente en la pantalla de acceso que lo solicita.
+  const options = window.COMANDA_PASSKEY_OPT_IN === true
+    ? { auth: { persistSession: true, autoRefreshToken: true, experimental: { passkey: true } } }
+    : undefined;
+  window.supabaseClient = options
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, options)
+    : window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   window.db = window.supabaseClient;
 })();
 
