@@ -1,4 +1,4 @@
-console.log("COTIZADOR JS conectado v76 orden manual de ítems");
+console.log("COTIZADOR JS conectado v77 moneda EUR");
 
 const $ = (id) => document.getElementById(id);
 
@@ -263,15 +263,15 @@ function normalizarMonedaDocumento(moneda,tipoDocumento=""){
 
   if(["bs","ves","bolivar","bolivares"].includes(raw)) return "BS";
   if(["usd","$","dolar","dolares"].includes(raw)) return "USD";
+  if(["eur","€","euro","euros"].includes(raw)) return "EUR";
 
   return esFacturaTipo(tipoDocumento) ? "BS" : "USD";
 }
 
 function monedaActualCodigo(){
-  return normalizarMonedaDocumento(
-    $("monedaDocumento")?.value || "",
-    $("tipoDocumento")?.value || data.tipo
-  );
+  const tipo = $("tipoDocumento")?.value || data.tipo;
+  if(esFacturaTipo(tipo)) return "BS";
+  return normalizarMonedaDocumento($("monedaDocumento")?.value || "",tipo);
 }
 
 function modalidadPrecioActual(){
@@ -286,15 +286,18 @@ function leyendaPrecioDocumento(moneda,modalidad){
     return "Precios expresados en bolívares.";
   }
 
-  return String(modalidad || "DIVISA").toUpperCase() === "BCV"
-    ? "Precios anclados a la tasa BCV del día."
-    : "Precio en DIVISA.";
+  const esBCV = String(modalidad || "DIVISA").toUpperCase() === "BCV";
+  if(codigo === "EUR"){
+    return esBCV ? "Precios en euros anclados a la tasa BCV del día." : "Precio en euros (DIVISA).";
+  }
+  return esBCV ? "Precios anclados a la tasa BCV del día." : "Precio en DIVISA.";
 }
 
 function aplicarOpcionesPrecioUI(moneda,modalidad){
-  const codigo = normalizarMonedaDocumento(
-    moneda || $("monedaDocumento")?.value || "USD",
-    $("tipoDocumento")?.value || data.tipo
+  const tipo = $("tipoDocumento")?.value || data.tipo;
+  const factura = esFacturaTipo(tipo);
+  const codigo = factura ? "BS" : normalizarMonedaDocumento(
+    moneda || $("monedaDocumento")?.value || "USD", tipo
   );
   const modo = String(modalidad || $("modalidadPrecio")?.value || "DIVISA").toUpperCase() === "BCV"
     ? "BCV"
@@ -305,6 +308,7 @@ function aplicarOpcionesPrecioUI(moneda,modalidad){
 
   document.querySelectorAll("[data-moneda]").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.moneda === codigo);
+    btn.disabled = factura && btn.dataset.moneda !== "BS";
   });
 
   document.querySelectorAll("[data-modalidad-precio]").forEach(btn => {
@@ -322,28 +326,26 @@ function aplicarOpcionesPrecioUI(moneda,modalidad){
   }
 }
 
-function monedaPrecioUnitario(n,tipoDocumento="",moneda=""){
+function etiquetaMonedaDocumento(tipoDocumento="",moneda=""){
   const codigo = normalizarMonedaDocumento(moneda,tipoDocumento);
-  return codigo === "BS"
-    ? "BS " + formatoMilesFlexible(n,PRECIO_UNIT_DECIMALES_MAX)
-    : "$" + formatoMilesFlexible(n,PRECIO_UNIT_DECIMALES_MAX);
+  return codigo === "BS" ? "BS" : codigo === "EUR" ? "€" : "$";
+}
+
+function prefijoMonedaDocumento(tipoDocumento="",moneda=""){
+  const etiqueta = etiquetaMonedaDocumento(tipoDocumento,moneda);
+  return etiqueta === "BS" ? "BS " : etiqueta;
+}
+
+function monedaPrecioUnitario(n,tipoDocumento="",moneda=""){
+  return prefijoMonedaDocumento(tipoDocumento,moneda) + formatoMilesFlexible(n,PRECIO_UNIT_DECIMALES_MAX);
 }
 
 function currency(n,moneda="USD"){
-  return normalizarMonedaDocumento(moneda) === "BS"
-    ? "BS " + formatoMiles(n,2)
-    : "$" + formatoMiles(n,2);
+  return prefijoMonedaDocumento("",moneda) + formatoMiles(n,2);
 }
 
 function monedaDocumento(n,tipoDocumento="",decimales=2,moneda=""){
-  const codigo = normalizarMonedaDocumento(moneda,tipoDocumento);
-  return codigo === "BS"
-    ? "BS " + formatoMiles(n,decimales)
-    : "$" + formatoMiles(n,decimales);
-}
-
-function etiquetaMonedaDocumento(tipoDocumento="",moneda=""){
-  return normalizarMonedaDocumento(moneda,tipoDocumento) === "BS" ? "BS" : "$";
+  return prefijoMonedaDocumento(tipoDocumento,moneda) + formatoMiles(n,decimales);
 }
 
 function currencyDocumento(n,tipoDocumento="",moneda=""){
@@ -2711,6 +2713,7 @@ function renderCotizacionesPrevias(){
         c.total,
         c.tipo_documento,
         meta.moneda,
+        meta.moneda === "EUR" ? "euro euros €" : "",
         meta.modalidad_precio,
         estadoTextoCotizacion(c)
       ].join(" ");
@@ -3138,8 +3141,8 @@ async function nuevaCotizacionLimpia(){
   $("direccion").value = "";
   $("proyecto").value = "";
   $("monedaDocumento").value = "USD";
-  $("modalidadPrecio").value = "DIVISA";
-  aplicarOpcionesPrecioUI("USD","DIVISA");
+  $("modalidadPrecio").value = "BCV";
+  aplicarOpcionesPrecioUI("USD","BCV");
   $("mostrarMontoFinal").checked = true;
   $("notas").value = "";
   ajustarNotasAuto();
@@ -3281,6 +3284,8 @@ function bindEvents(){
       if(esFactura && $("monedaDocumento")){
         $("monedaDocumento").value = "BS";
         aplicarOpcionesPrecioUI("BS",modalidadPrecioActual());
+      }else if(esFacturaTipo(data.tipo)){
+        aplicarOpcionesPrecioUI("USD","BCV");
       }
 
       aplicarModoNumeroDocumento(e.target.value, esFactura);
@@ -3309,6 +3314,7 @@ function bindEvents(){
     const monedaBtn = e.target.closest("[data-moneda]");
 
     if(monedaBtn){
+      if(esFacturaTipo($("tipoDocumento")?.value || data.tipo)) return;
       guardarEstadoDeshacer();
       const moneda = normalizarMonedaDocumento(monedaBtn.dataset.moneda,$("tipoDocumento")?.value || data.tipo);
       if($("monedaDocumento")) $("monedaDocumento").value = moneda;
@@ -3461,7 +3467,7 @@ function bindEvents(){
     if(q){
       lista = lista.filter(c => {
         const meta = metaCotizacionDesdeRegistro(c);
-        const texto = [c.fecha,c.numero,c.cliente,meta.proyecto,c.responsable,c.telefono,c.total,c.tipo_documento,meta.moneda,meta.modalidad_precio,estadoTextoCotizacion(c)].join(" ");
+        const texto = [c.fecha,c.numero,c.cliente,meta.proyecto,c.responsable,c.telefono,c.total,c.tipo_documento,meta.moneda,meta.moneda === "EUR" ? "euro euros €" : "",meta.modalidad_precio,estadoTextoCotizacion(c)].join(" ");
         return normalizar(texto).includes(q);
       });
     }
