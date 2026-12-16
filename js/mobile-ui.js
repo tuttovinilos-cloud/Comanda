@@ -37,11 +37,6 @@
       overflow-y:auto!important;
       -webkit-overflow-scrolling:touch;
     }
-    html.comanda-mobile-ui body #orderBackdrop>.modal.comanda-keyboard-panel,
-    html.comanda-mobile-ui body #pagoSimpleBackdrop>.modal.comanda-keyboard-panel{
-      max-height:100%!important;
-      overflow:hidden!important;
-    }
   `;
   document.head.appendChild(style);
 
@@ -60,6 +55,13 @@
   }
   function fitPanels(el, keyboard) {
     const overlay = keyboard && editable(el) ? el.closest(".backdrop,.modal-backdrop,.supplier-modal-backdrop") : null;
+    // Pedidos tiene modales a pantalla completa con sus propias reglas de diseño.
+    // Comparte las variables de altura, pero no necesita reglas genéricas.
+    if (overlay && document.getElementById("mobileOrderCards") &&
+        (overlay.id === "orderBackdrop" || overlay.id === "pagoSimpleBackdrop")) {
+      clearPanels();
+      return;
+    }
     const fixed = overlay && getComputedStyle(overlay).position === "fixed" ? overlay : null;
     const panel = fixed && el.closest(".modal,.modal-card,.supplier-modal");
     if (fixed === activeOverlay && panel === activePanel) return;
