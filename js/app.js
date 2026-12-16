@@ -1700,7 +1700,7 @@ function renderTarjetasMoviles(pagina, filtrados) {
     return '<article class="mv2-card">' +
       '<button type="button" class="mv2-open" onclick="openEditOrder('+id+')" aria-label="Abrir pedido '+id+'">' +
       '<span class="mv2-card-top"><strong>'+escapeHtml(p.cliente || "Sin cliente")+'</strong><span>#'+id+' · '+escapeHtml(fecha(p.fecha))+' ›</span></span>' +
-      '<span class="mv2-desc">'+escapeHtml(p.descripcion || "Sin descripción")+'</span></button>' +
+      '</button>' +
       '<div class="mv2-tags"><div class="mv2-tag blue"><small>Impresión</small>'+escapeHtml(p.tipo_impresion || "Sin tipo")+'</div>' +
       '<button type="button" class="mv2-tag '+pago[1]+'" onclick="abrirPagoPedidoSeguro('+id+')"><small>Pago del pedido</small>'+escapeHtml(pago[0])+'</button>' +
       '<label class="mv2-tag '+color+'"><small>Producción</small><select aria-label="Estado de producción" onchange="actualizarEstadoMovil('+id+', this)">'+["Solicitud","En curso","Revisado","Listo"].map(x=>'<option'+(x===st?' selected':'')+'>'+x+'</option>').join("")+'</select></label></div>' +
