@@ -1624,6 +1624,47 @@ async function actualizarEstadoMovil(id, select) {
     renderPedidosPaginados(false);
   }
 }
+let filtroResumenMovil = "";
+const mediaResumenMovil = window.matchMedia("(max-width:720px)");
+function coincideResumenMovil(p, filtro) {
+  if (filtro === "listos") return p.estatus_trabajo === "Listo";
+  if (filtro === "procesos") return ["Solicitud", "Revisado", "En curso"].includes(p.estatus_trabajo || "Solicitud");
+  if (filtro === "saldo") return ["PENDIENTE", "ABONADO"].includes(resumenPagoSimplePedido(p).estado);
+  return true;
+}
+function seleccionarResumenMovil(filtro) {
+  if (!["", "listos", "procesos", "saldo"].includes(filtro)) return;
+  filtroResumenMovil = filtroResumenMovil === filtro ? "" : filtro;
+  renderPedidosPaginados(true);
+}
+function cambiarPantallaResumenMovil() {
+  if (!mediaResumenMovil.matches && filtroResumenMovil) {
+    filtroResumenMovil = "";
+    renderPedidosPaginados(true);
+  }
+}
+if (mediaResumenMovil.addEventListener) mediaResumenMovil.addEventListener("change", cambiarPantallaResumenMovil);
+else if (mediaResumenMovil.addListener) mediaResumenMovil.addListener(cambiarPantallaResumenMovil);
+
+// Safari: mantener los formularios dentro del área visible cuando aparece el teclado.
+// No deshabilita el zoom manual de accesibilidad.
+function ajustarViewportModalesMoviles() {
+  const v = window.visualViewport;
+  if (!v || !mediaResumenMovil.matches || Math.abs(v.scale - 1) > 0.05) {
+    document.documentElement.style.removeProperty("--mv2-viewport-height");
+    document.documentElement.style.removeProperty("--mv2-viewport-top");
+    return;
+  }
+  document.documentElement.style.setProperty("--mv2-viewport-height", Math.round(v.height) + "px");
+  document.documentElement.style.setProperty("--mv2-viewport-top", Math.round(v.offsetTop) + "px");
+}
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", ajustarViewportModalesMoviles);
+  window.visualViewport.addEventListener("scroll", ajustarViewportModalesMoviles);
+}
+window.addEventListener("resize", ajustarViewportModalesMoviles);
+document.addEventListener("DOMContentLoaded", ajustarViewportModalesMoviles);
+
 function renderTarjetasMoviles(pagina, filtrados) {
   const cont = document.getElementById("mobileOrderCards");
   const resumen = document.getElementById("mobileOrderSummary");
@@ -1639,9 +1680,17 @@ function renderTarjetasMoviles(pagina, filtrados) {
     const m = String(v || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
     return m ? m[3] + "/" + m[2] + "/" + m[1] : String(v || "—");
   };
-  const listos = filtrados.filter(p => p.estatus_trabajo === "Listo").length;
-  const deben = filtrados.filter(p => ["PENDIENTE","ABONADO"].includes(resumenPagoSimplePedido(p).estado)).length;
-  resumen.innerHTML = '<div><strong>' + listos + '</strong><span>Listos</span></div><div><strong>' + (filtrados.length-listos) + '</strong><span>En proceso</span></div><div><strong>' + deben + '</strong><span>Con saldo</span></div>';
+  const opciones = [
+    ["listos", "Listos", "✓", "green"],
+    ["procesos", "En proceso", "◷", "yellow"],
+    ["saldo", "Con saldo", "$", "red"]
+  ];
+  const activo = mediaResumenMovil.matches ? filtroResumenMovil : "";
+  resumen.innerHTML = '<div class="mv2-summary-head"><span>RESUMEN DE PEDIDOS · FILTRO RÁPIDO</span><button type="button" class="mv2-reset" onclick="seleccionarResumenMovil(\'\')" aria-pressed="'+(!activo)+'">Todos</button></div>' +
+    '<div class="mv2-summary-buttons">' + opciones.map(([key,label,icon,color]) => {
+      const count = filtrados.filter(p => coincideResumenMovil(p,key)).length;
+      return '<button type="button" class="mv2-summary-btn '+color+'" aria-pressed="'+(activo===key)+'" onclick="seleccionarResumenMovil(\''+key+'\')"><span class="mv2-summary-label">'+icon+' '+label+'</span><strong>'+count+'</strong><span class="mv2-summary-hint">'+(activo===key?'✓ Activo':'Ver pedidos ›')+'</span></button>';
+    }).join("") + '</div>';
   cont.innerHTML = pagina.map(p => {
     const id = Number(p.id);
     if (!Number.isSafeInteger(id)) return "";
@@ -1651,7 +1700,7 @@ function renderTarjetasMoviles(pagina, filtrados) {
     return '<article class="mv2-card">' +
       '<button type="button" class="mv2-open" onclick="openEditOrder('+id+')" aria-label="Abrir pedido '+id+'">' +
       '<span class="mv2-card-top"><strong>'+escapeHtml(p.cliente || "Sin cliente")+'</strong><span>#'+id+' · '+escapeHtml(fecha(p.fecha))+' ›</span></span>' +
-      '<span class="mv2-desc">'+escapeHtml(p.descripcion || "Sin descripción")+'</span></button>' +
+      '</button>' +
       '<div class="mv2-tags"><div class="mv2-tag blue"><small>Impresión</small>'+escapeHtml(p.tipo_impresion || "Sin tipo")+'</div>' +
       '<button type="button" class="mv2-tag '+pago[1]+'" onclick="abrirPagoPedidoSeguro('+id+')"><small>Pago del pedido</small>'+escapeHtml(pago[0])+'</button>' +
       '<label class="mv2-tag '+color+'"><small>Producción</small><select aria-label="Estado de producción" onchange="actualizarEstadoMovil('+id+', this)">'+["Solicitud","En curso","Revisado","Listo"].map(x=>'<option'+(x===st?' selected':'')+'>'+x+'</option>').join("")+'</select></label></div>' +
@@ -1666,9 +1715,12 @@ function renderPedidosPaginados(resetPage = false) {
 
   if (!tabla) return;
 
-  const filtrados = pedidosDB
+  const baseFiltrada = pedidosDB
     .filter(pedidoCumpleFiltros)
     .sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
+  const filtrados = mediaResumenMovil.matches && filtroResumenMovil
+    ? baseFiltrada.filter(p => coincideResumenMovil(p, filtroResumenMovil))
+    : baseFiltrada;
 
   const total = filtrados.length;
   const paginas = Math.max(1, Math.ceil(total / pedidosPorPagina));
@@ -1680,7 +1732,7 @@ function renderPedidosPaginados(resetPage = false) {
   const inicio = (paginaActualPedidos - 1) * pedidosPorPagina;
   const fin = Math.min(inicio + pedidosPorPagina, total);
   const pagina = filtrados.slice(inicio, fin);
-  renderTarjetasMoviles(pagina, filtrados);
+  renderTarjetasMoviles(pagina, baseFiltrada);
 
   tabla.innerHTML = "";
 
@@ -3552,7 +3604,8 @@ async function subirArchivoPedido() {
 // ===========================
 // BUSCAR / FILTRAR
 // ===========================
-function onSearch() {
+function onSearch(limpiarResumen = false) {
+  if (limpiarResumen === true) filtroResumenMovil = "";
   renderPedidosPaginados(true);
 }
 
