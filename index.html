@@ -2321,245 +2321,40 @@ window.closeModal = window.closeModal || function(id){
 <script>
 (function(){
   // ===========================
-  // CONTADOR TIEMPO ACTIVO V3
-  // Calcula desde Supabase, no desde la tabla visible.
-  // ===========================
-  const CAMBIO_MINUTOS = 10;
-  const REFRESCO_MS = 8000;
-  const PAGE_SIZE = 1000;
-
-  let cacheMateriales = [];
-  let cacheTiposImpresion = [];
-  let cargandoContador = false;
-
-  if(window.__COMANDA_TIEMPO_ACTIVO_TIMER){
-    clearInterval(window.__COMANDA_TIEMPO_ACTIVO_TIMER);
-    window.__COMANDA_TIEMPO_ACTIVO_TIMER = null;
-  }
-
-  function $(id){ return document.getElementById(id); }
-
-  function db(){
-    return window.supabaseClient || null;
-  }
-
-  function norm(v){
-    return String(v || '')
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/\s+/g, ' ')
-      .trim();
-  }
-
-  function numero(v){
-    const limpio = String(v ?? '').replace(',', '.');
-    const match = limpio.match(/-?\d+(\.\d+)?/);
-    const n = match ? Number(match[0]) : 0;
-    return Number.isFinite(n) ? n : 0;
-  }
-
-  function formatoHoraMin(horas){
-    const totalMin = Math.max(0, Math.round(Number(horas || 0) * 60));
-    const h = Math.floor(totalMin / 60);
-    const m = totalMin % 60;
-    return `${h}h ${m}min`;
-  }
-
-  function buscarCatalogo(lista, nombre){
-    const n = norm(nombre);
-    if(!Array.isArray(lista) || !n) return null;
-    return lista.find(x => norm(x.nombre) === n) || null;
-  }
-
-  function velocidadFallbackImpresion(nombre){
-    const n = norm(nombre);
-    if(n === 'normal') return 10;
-    if(n === 'barniz') return 5;
-    if(n === 'placa especial') return 5;
-    if(n === 'sobre impresion' || n === 'sobreimpresion') return 5;
-    if(n === 'cbc') return 7;
-    if(n === '5 capas' || n === '5capas') return 2;
-    return 0;
-  }
-
-  function velocidadFallbackMaterial(nombre){
-    const n = norm(nombre);
-    if(n === 'glasse' || n === 'glass' || n === 'glase' || n === 'glasee') return 5;
-    return 0;
-  }
-
-  function velocidadPedido(material, impresion){
-    const imp = buscarCatalogo(cacheTiposImpresion, impresion);
-    const mat = buscarCatalogo(cacheMateriales, material);
-
-    // Prioridad real: la velocidad principal viene del tipo de impresión.
-    const vImpresion = Number(imp?.velocidad_m2_h || 0) || velocidadFallbackImpresion(impresion);
-    if(vImpresion > 0) return vImpresion;
-
-    // Material solo como respaldo si no hay velocidad de impresión.
-    const vMaterial = Number(mat?.velocidad_m2_h || 0) || velocidadFallbackMaterial(material);
-    if(vMaterial > 0) return vMaterial;
-
-    return 0;
-  }
-
-  function pedidoActivo(p){
-    const trabajo = norm(p?.estatus_trabajo);
-    const pago = norm(p?.estatus_pago);
-
-    if(trabajo === 'listo') return false;
-
-    return trabajo === 'solicitud' ||
-           trabajo === 'en curso' ||
-           trabajo === 'encurso' ||
-           trabajo === 'revisado' ||
-           pago === 'pendiente';
-  }
-
-  function pintarContador({horasTotal, pedidos, solicitud, curso, revisado, pendientePago, sinVelocidad}){
-    const value = $('tiempoBoxValue');
-    const info = $('tiempoBoxInfo');
-    const sub = document.querySelector('.tiempo-box-sub');
-
-    if(value) value.textContent = formatoHoraMin(horasTotal);
-    if(info) info.textContent = `${pedidos} pedido${pedidos === 1 ? '' : 's'}`;
-
-    if(sub){
-      let texto = `Solicitud ${solicitud} · En curso ${curso} · Revisado ${revisado} · Pago pendiente ${pendientePago}`;
-      if(sinVelocidad > 0) texto += ` · ${sinVelocidad} sin velocidad`;
-      sub.textContent = texto;
-    }
-  }
-
-  async function cargarTablaCompleta(tabla, columnas){
-    if(!db()) return [];
-
-    let desde = 0;
-    let todos = [];
-
-    while(true){
-      const hasta = desde + PAGE_SIZE - 1;
-      const { data, error } = await db()
-        .from(tabla)
-        .select(columnas)
-        .range(desde, hasta);
-
-      if(error){
-        console.warn(`No se pudo cargar ${tabla}:`, error);
-        return todos;
-      }
-
-      const lote = data || [];
-      todos = todos.concat(lote);
-
-      if(lote.length < PAGE_SIZE) break;
-      desde += PAGE_SIZE;
-    }
-
-    return todos;
-  }
-
-  async function cargarVelocidades(){
-    const [mat, imp] = await Promise.all([
-      cargarTablaCompleta('materiales', 'nombre,velocidad_m2_h,activo'),
-      cargarTablaCompleta('tipos_impresion', 'nombre,velocidad_m2_h,activo')
-    ]);
-
-    cacheMateriales = mat.filter(x => x.activo !== false);
-    cacheTiposImpresion = imp.filter(x => x.activo !== false);
-  }
-
-  async function cargarPedidosParaContador(){
-    // Se carga todo y se filtra en JS para evitar errores con OR/NEQ/null en Supabase.
-    const pedidos = await cargarTablaCompleta(
-      'pedidos',
-      'id,cantidad,material,tipo_impresion,estatus_trabajo,estatus_pago'
-    );
-
-    return pedidos;
-  }
-
+  // CONTADOR TIEMPO ACTIVO V4 · Supabase aplica las reglas de producción
+  if(window.__COMANDA_TIEMPO_ACTIVO_TIMER) clearInterval(window.__COMANDA_TIEMPO_ACTIVO_TIMER);
+  let ocupado=false;
   async function calcularContador(){
-    if(cargandoContador) return;
-    if(!db()) return;
-
-    cargandoContador = true;
-
+    if(ocupado || !window.supabaseClient) return;
+    ocupado=true;
+    const value=document.getElementById('tiempoBoxValue');
+    const info=document.getElementById('tiempoBoxInfo');
+    const sub=document.querySelector('.tiempo-box-sub');
     try{
-      if(!cacheTiposImpresion.length && !cacheMateriales.length){
-        await cargarVelocidades();
+      const {data:r,error}=await window.supabaseClient.rpc('comanda_tiempo_activo');
+      if(error || !r) throw error || new Error('Sin datos');
+      const min=Math.round(Number(r.minutos));
+      if(value) value.textContent=Math.floor(min/60)+'h '+min%60+'min';
+      if(info) info.textContent=r.pedidos+' pedido'+(r.pedidos===1?'':'s')+(r.sin_calculo?' · '+r.sin_calculo+' sin calcular':'');
+      if(sub){
+        sub.textContent='Solicitud '+r.solicitud+' · En curso '+r.curso+' · Revisado '+r.revisado+' · Pago pendiente '+r.pendiente+' · Montajes '+r.montajes;
+        sub.title='Orden por número de pedido ascendente. Incluye el primer montaje. Se excluyen pedidos sin cantidad o tiempo definido.';
       }
-
-      const pedidos = await cargarPedidosParaContador();
-
-      let totalPedidosCalculados = 0;
-      let horasTotal = 0;
-      let solicitud = 0;
-      let curso = 0;
-      let revisado = 0;
-      let pendientePago = 0;
-      let sinVelocidad = 0;
-
-      pedidos.forEach(p => {
-        if(!pedidoActivo(p)) return;
-
-        const trabajo = norm(p.estatus_trabajo);
-        const pago = norm(p.estatus_pago);
-
-        if(trabajo === 'solicitud') solicitud++;
-        else if(trabajo === 'en curso' || trabajo === 'encurso') curso++;
-        else if(trabajo === 'revisado') revisado++;
-
-        if(pago === 'pendiente') pendientePago++;
-
-        const metros = numero(p.cantidad);
-        const velocidad = velocidadPedido(p.material, p.tipo_impresion);
-
-        if(metros <= 0 || velocidad <= 0){
-          sinVelocidad++;
-          return;
-        }
-
-        totalPedidosCalculados++;
-        horasTotal += (metros / velocidad) + (CAMBIO_MINUTOS / 60);
-      });
-
-      pintarContador({
-        horasTotal,
-        pedidos: totalPedidosCalculados,
-        solicitud,
-        curso,
-        revisado,
-        pendientePago,
-        sinVelocidad
-      });
-
-      console.log('Tiempo activo recalculado:', {
-        horas: horasTotal,
-        pedidosCalculados: totalPedidosCalculados,
-        solicitud,
-        curso,
-        revisado,
-        pendientePago,
-        sinVelocidad
-      });
     }catch(error){
-      console.warn('Error calculando tiempo activo:', error);
-    }finally{
-      cargandoContador = false;
-    }
+      if(value) value.textContent='—';
+      if(info) info.textContent='Tiempo no disponible';
+      if(sub) sub.textContent='';
+      console.warn('Contador de producción',error);
+    }finally{ ocupado=false; }
   }
-
-  async function initContadorTiempo(){
-    await cargarVelocidades();
-    await calcularContador();
-
-    document.addEventListener('input', function(){ setTimeout(calcularContador, 500); });
-    document.addEventListener('change', function(){ setTimeout(calcularContador, 500); });
-
-    window.__COMANDA_TIEMPO_ACTIVO_TIMER = setInterval(calcularContador, REFRESCO_MS);
-    window.recalcularTiempoActivo = calcularContador;
+  function initContadorTiempo(){
+    calcularContador();
+    let timer;
+    function refrescar(){clearTimeout(timer);timer=setTimeout(calcularContador,500)}
+    document.addEventListener('input',refrescar);
+    document.addEventListener('change',refrescar);
+    window.__COMANDA_TIEMPO_ACTIVO_TIMER=setInterval(calcularContador,8000);
+    window.recalcularTiempoActivo=calcularContador;
   }
 
   if(document.readyState === 'loading'){
