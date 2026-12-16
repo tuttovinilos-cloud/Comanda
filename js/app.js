@@ -1611,6 +1611,55 @@ function renderPaginacionPedidos(total, paginas, inicio, fin) {
   `;
 }
 
+// Vista móvil V2: usa los mismos pedidos, filtros, permisos y acciones que la tabla.
+async function actualizarEstadoMovil(id, select) {
+  select.disabled = true;
+  try {
+    await actualizarCampoPedido(id, "estatus_trabajo", select.value);
+  } catch (error) {
+    console.error("Error actualizando estado móvil", error);
+    try { await cargarPedidos(false); } catch (e) { console.error(e); }
+  } finally {
+    select.disabled = false;
+    renderPedidosPaginados(false);
+  }
+}
+function renderTarjetasMoviles(pagina, filtrados) {
+  const cont = document.getElementById("mobileOrderCards");
+  const resumen = document.getElementById("mobileOrderSummary");
+  if (!cont || !resumen) return;
+  const clasificaPago = p => {
+    const d = resumenPagoSimplePedido(p);
+    if (d.estado === "PAGADO" || d.estado === "A_FAVOR") return ["No debe", "green"];
+    if (d.estado === "ABONADO") return ["Debe · abonado", "yellow"];
+    if (d.estado === "PENDIENTE") return ["Debe", "red"];
+    return ["Sin monto", "neutral"];
+  };
+  const fecha = v => {
+    const m = String(v || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? m[3] + "/" + m[2] + "/" + m[1] : String(v || "—");
+  };
+  const listos = filtrados.filter(p => p.estatus_trabajo === "Listo").length;
+  const deben = filtrados.filter(p => ["PENDIENTE","ABONADO"].includes(resumenPagoSimplePedido(p).estado)).length;
+  resumen.innerHTML = '<div><strong>' + listos + '</strong><span>Listos</span></div><div><strong>' + (filtrados.length-listos) + '</strong><span>En proceso</span></div><div><strong>' + deben + '</strong><span>Con saldo</span></div>';
+  cont.innerHTML = pagina.map(p => {
+    const id = Number(p.id);
+    if (!Number.isSafeInteger(id)) return "";
+    const pago = clasificaPago(p);
+    const st = String(p.estatus_trabajo || "Solicitud");
+    const color = ({Listo:"green",Revisado:"yellow",Solicitud:"red","En curso":"dark"})[st] || "neutral";
+    return '<article class="mv2-card">' +
+      '<button type="button" class="mv2-open" onclick="openEditOrder('+id+')" aria-label="Abrir pedido '+id+'">' +
+      '<span class="mv2-card-top"><strong>'+escapeHtml(p.cliente || "Sin cliente")+'</strong><span>#'+id+' · '+escapeHtml(fecha(p.fecha))+' ›</span></span>' +
+      '<span class="mv2-desc">'+escapeHtml(p.descripcion || "Sin descripción")+'</span></button>' +
+      '<div class="mv2-tags"><div class="mv2-tag blue"><small>Impresión</small>'+escapeHtml(p.tipo_impresion || "Sin tipo")+'</div>' +
+      '<button type="button" class="mv2-tag '+pago[1]+'" onclick="abrirPagoPedidoSeguro('+id+')"><small>Pago del pedido</small>'+escapeHtml(pago[0])+'</button>' +
+      '<label class="mv2-tag '+color+'"><small>Producción</small><select aria-label="Estado de producción" onchange="actualizarEstadoMovil('+id+', this)">'+["Solicitud","En curso","Revisado","Listo"].map(x=>'<option'+(x===st?' selected':'')+'>'+x+'</option>').join("")+'</select></label></div>' +
+      '<div class="mv2-meta"><span>Entrega: '+escapeHtml(fecha(p.fecha_entrega))+'</span><span>'+escapeHtml(p.cantidad || "—")+' · '+escapeHtml(p.material || "—")+'</span>' +
+      (p.archivo_url ? '<button type="button" onclick="openEditOrder('+id+')">📎 Archivo</button>' : '')+'</div></article>';
+  }).join("");
+}
+
 function renderPedidosPaginados(resetPage = false) {
   const tabla = document.getElementById("orderTableBody");
   const emptyState = document.getElementById("emptyState");
@@ -1631,6 +1680,7 @@ function renderPedidosPaginados(resetPage = false) {
   const inicio = (paginaActualPedidos - 1) * pedidosPorPagina;
   const fin = Math.min(inicio + pedidosPorPagina, total);
   const pagina = filtrados.slice(inicio, fin);
+  renderTarjetasMoviles(pagina, filtrados);
 
   tabla.innerHTML = "";
 
