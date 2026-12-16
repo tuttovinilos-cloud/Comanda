@@ -1646,24 +1646,7 @@ function cambiarPantallaResumenMovil() {
 if (mediaResumenMovil.addEventListener) mediaResumenMovil.addEventListener("change", cambiarPantallaResumenMovil);
 else if (mediaResumenMovil.addListener) mediaResumenMovil.addListener(cambiarPantallaResumenMovil);
 
-// Safari: mantener los formularios dentro del área visible cuando aparece el teclado.
-// No deshabilita el zoom manual de accesibilidad.
-function ajustarViewportModalesMoviles() {
-  const v = window.visualViewport;
-  if (!v || !mediaResumenMovil.matches || Math.abs(v.scale - 1) > 0.05) {
-    document.documentElement.style.removeProperty("--mv2-viewport-height");
-    document.documentElement.style.removeProperty("--mv2-viewport-top");
-    return;
-  }
-  document.documentElement.style.setProperty("--mv2-viewport-height", Math.round(v.height) + "px");
-  document.documentElement.style.setProperty("--mv2-viewport-top", Math.round(v.offsetTop) + "px");
-}
-if (window.visualViewport) {
-  window.visualViewport.addEventListener("resize", ajustarViewportModalesMoviles);
-  window.visualViewport.addEventListener("scroll", ajustarViewportModalesMoviles);
-}
-window.addEventListener("resize", ajustarViewportModalesMoviles);
-document.addEventListener("DOMContentLoaded", ajustarViewportModalesMoviles);
+// El viewport y teclado móviles se gestionan en js/mobile-ui.js.
 
 function renderTarjetasMoviles(pagina, filtrados) {
   const cont = document.getElementById("mobileOrderCards");
