@@ -12,6 +12,7 @@ let materialesMap = new Map();
 let tiposImpresionMap = new Map();
 let clientesBusquedaDB = [];
 let clientesCatalogoDB = [];
+const datosBusquedaPorCliente = new Map();
 let ultimosPagosPorPedido = new Map();
 
 // V85 · evita conciliaciones simultáneas mientras se recargan pedidos.
@@ -386,6 +387,7 @@ async function cargarClientesBusqueda() {
     .eq("activo", true)
     .order("nombre", { ascending: true });
 
+  datosBusquedaPorCliente.clear();
   if (error) {
     console.warn("No se pudieron cargar clientes para búsqueda:", error);
     clientesBusquedaDB = [];
@@ -395,6 +397,13 @@ async function cargarClientesBusqueda() {
 
   clientesBusquedaDB = data || [];
   clientesCatalogoDB = [...clientesBusquedaDB];
+  // Al igual que find(), conservar la primera coincidencia si dos nombres se normalizan igual.
+  for (const c of clientesBusquedaDB) {
+    const nombre = normalizarBusqueda(c.nombre);
+    if (!datosBusquedaPorCliente.has(nombre)) {
+      datosBusquedaPorCliente.set(nombre, [c.telefono, c.correo, c.notas].join(" "));
+    }
+  }
   renderClienteDatalist();
 }
 
@@ -402,8 +411,7 @@ function renderClienteDatalist() {
   const datalist = document.getElementById("clientesDatalist");
   if (!datalist) return;
 
-  datalist.innerHTML = "";
-
+  const opciones = document.createDocumentFragment();
   const usados = new Set();
 
   clientesCatalogoDB.forEach(c => {
@@ -417,8 +425,9 @@ function renderClienteDatalist() {
 
     const opt = document.createElement("option");
     opt.value = nombre;
-    datalist.appendChild(opt);
+    opciones.appendChild(opt);
   });
+  datalist.replaceChildren(opciones);
 }
 
 function buscarClienteExactoNormalizado(nombre) {
@@ -1113,13 +1122,27 @@ async function cargarUltimosPagosPedidos() {
   }
 }
 
-async function cargarPedidos(resetPage = true) {
-  if (!validarSupabase()) return;
+async function cargarCatalogosIniciales() {
+  // Cada catálogo puede fallar sin impedir que se muestren los pedidos.
+  await Promise.all([
+    cargarClientesBusqueda().catch(e => console.error("Error cargando clientes para búsqueda:", e)),
+    cargarMateriales().catch(e => console.error("Error cargando materiales:", e)),
+    cargarTiposImpresion().catch(e => console.error("Error cargando tipos de impresión:", e)),
+    (window.operadoresComandaReady || cargarOperadoresComandaDesdeSupabase())
+      .catch(e => console.error("Error cargando operadores:", e))
+  ]);
+  aplicarOperadorSesion();
+}
 
-  let { data, error } = await db()
-    .from("pedidos")
-    .select("*")
-    .order("id", { ascending: false });
+async function cargarPedidos(resetPage = true, { inicio = false } = {}) {
+  // auth.js ya verifica el acceso al abrir. Verificar de nuevo en cada recarga de datos.
+  const permiso = inicio ? window.authReady : window.aplicarPermisosComanda();
+  if (!(await permiso) || !validarSupabase()) return;
+
+  const [{ data, error }] = await Promise.all([
+    db().from("pedidos").select("*").order("id", { ascending: false }),
+    inicio ? cargarCatalogosIniciales() : null
+  ]);
 
   if (error) {
     console.error("Error cargando pedidos:", error);
@@ -1152,34 +1175,78 @@ async function cargarPedidos(resetPage = true) {
 
   await cargarUltimosPagosPedidos();
   renderPedidosPaginados(resetPage);
-
-  if (typeof aplicarPermisosComanda === "function") aplicarPermisosComanda();
 }
 
 function getClienteExtraBusqueda(nombreCliente) {
-  try {
-    const clienteNorm = normalizarBusqueda(nombreCliente);
-    const clienteRelacionado = clientesBusquedaDB.find(c => normalizarBusqueda(c.nombre) === clienteNorm);
-    return clienteRelacionado ? [clienteRelacionado.telefono, clienteRelacionado.correo, clienteRelacionado.notas].join(" ") : "";
-  } catch (e) {
-    return "";
-  }
+  return datosBusquedaPorCliente.get(normalizarBusqueda(nombreCliente)) || "";
 }
 
-function pedidoCumpleFiltros(p) {
-  const texto = normalizarBusqueda(document.getElementById("searchInput")?.value || "");
-  const estadoFiltro = document.getElementById("filterStatus")?.value || "";
-  const pagoFiltro = document.getElementById("filterPago")?.value || "";
-  const desde = document.getElementById("filterFechaDesde")?.value || "";
-  const hasta = document.getElementById("filterFechaHasta")?.value || "";
-  const operadorFiltro = document.getElementById("filterOperador")?.value || "";
+function leerFiltrosPedidos() {
+  const valor = id => document.getElementById(id)?.value || "";
+  return {
+    texto: normalizarBusqueda(valor("searchInput")),
+    estadoFiltro: valor("filterStatus"),
+    pagoFiltro: valor("filterPago"),
+    desde: valor("filterFechaDesde"),
+    hasta: valor("filterFechaHasta"),
+    operadorFiltro: valor("filterOperador")
+  };
+}
 
+function pedidoCumpleFiltros(p, { texto, estadoFiltro, pagoFiltro, desde, hasta, operadorFiltro }) {
   const fecha = String(p.fecha || "");
   const operador = String(p.operador || "");
   const estatus = String(p.estatus_trabajo || "");
   const pago = String(p.estatus_pago || "");
+  if (estadoFiltro === "Procesos") {
+    if (!["Solicitud", "En curso", "Revisado"].includes(estatus)) return false;
+  } else if (estadoFiltro && estatus !== estadoFiltro) {
+    return false;
+  }
+
+  if (pagoFiltro) {
+    const f = String(pagoFiltro || "").toUpperCase();
+    const item = resumenPagoSimplePedido(p);
+    const total = numeroSeguro(item.total || 0);
+    const saldo = numeroSeguro(item.saldo || 0);
+    const aFavor = numeroSeguro(item.aFavor || item.favor || 0);
+    const estadoSimple = String(item.estado || "").toUpperCase();
+
+    // Filtro simple V86:
+    // Pendiente = pedidos que todavía deben + pedidos financieros "Sin definir".
+    // Importante: pedidos antiguos cerrados como PAGADO con monto 0 NO entran aquí.
+    // Pagado = pedido saldado, incluyendo los que quedaron con saldo a favor.
+    const sinDefinir =
+      total <= 0.009 &&
+      estadoSimple !== "PAGADO" &&
+      estadoSimple !== "A_FAVOR";
+
+    const pendienteConDeuda =
+      total > 0.009 &&
+      saldo > 0.009 &&
+      estadoSimple !== "PAGADO" &&
+      estadoSimple !== "A_FAVOR";
+
+    const pendiente = sinDefinir || pendienteConDeuda;
+    const pagadoCompleto = (total > 0.009 && saldo <= 0.009) || estadoSimple === "PAGADO";
+    const pagadoOAFavor = pagadoCompleto || aFavor > 0.009 || estadoSimple === "A_FAVOR";
+
+    if (f === "PENDIENTE" && !pendiente) return false;
+    else if (f === "PAGADO" && !pagadoOAFavor) return false;
+    else if (!["PENDIENTE","PAGADO"].includes(f) && pago !== pagoFiltro) return false;
+  }
+
+  if (operadorFiltro && operador !== operadorFiltro) return false;
+  if (desde && fecha < desde) return false;
+  if (hasta && fecha > hasta) return false;
+
+  // Buscar por texto solo cuando el usuario ha escrito algo.
+  return !texto || coincideTextoPedido(p, texto);
+}
+
+function coincideTextoPedido(p, texto) {
   const deuda = resumenDeudaPedido(p);
-  const pagoSimple = typeof resumenPagoSimplePedido === "function" ? resumenPagoSimplePedido(p) : null;
+  const pagoSimple = resumenPagoSimplePedido(p);
   const ultimoPago = ultimosPagosPorPedido.get(Number(p.id));
 
   const contenido = normalizarBusqueda([
@@ -1217,51 +1284,7 @@ function pedidoCumpleFiltros(p) {
     getClienteExtraBusqueda(p.cliente)
   ].join(" "));
 
-  if (texto && !contenido.includes(texto)) return false;
-
-  if (estadoFiltro === "Procesos") {
-    if (!["Solicitud", "En curso", "Revisado"].includes(estatus)) return false;
-  } else if (estadoFiltro && estatus !== estadoFiltro) {
-    return false;
-  }
-
-  if (pagoFiltro) {
-    const f = String(pagoFiltro || "").toUpperCase();
-    const item = pagoSimple || resumenPagoSimplePedido(p);
-    const total = numeroSeguro(item.total || 0);
-    const saldo = numeroSeguro(item.saldo || 0);
-    const aFavor = numeroSeguro(item.aFavor || item.favor || 0);
-    const estadoSimple = String(item.estado || "").toUpperCase();
-
-    // Filtro simple V86:
-    // Pendiente = pedidos que todavía deben + pedidos financieros "Sin definir".
-    // Importante: pedidos antiguos cerrados como PAGADO con monto 0 NO entran aquí.
-    // Pagado = pedido saldado, incluyendo los que quedaron con saldo a favor.
-    const sinDefinir =
-      total <= 0.009 &&
-      estadoSimple !== "PAGADO" &&
-      estadoSimple !== "A_FAVOR";
-
-    const pendienteConDeuda =
-      total > 0.009 &&
-      saldo > 0.009 &&
-      estadoSimple !== "PAGADO" &&
-      estadoSimple !== "A_FAVOR";
-
-    const pendiente = sinDefinir || pendienteConDeuda;
-    const pagadoCompleto = (total > 0.009 && saldo <= 0.009) || estadoSimple === "PAGADO";
-    const pagadoOAFavor = pagadoCompleto || aFavor > 0.009 || estadoSimple === "A_FAVOR";
-
-    if (f === "PENDIENTE" && !pendiente) return false;
-    else if (f === "PAGADO" && !pagadoOAFavor) return false;
-    else if (!["PENDIENTE","PAGADO"].includes(f) && pago !== pagoFiltro) return false;
-  }
-
-  if (operadorFiltro && operador !== operadorFiltro) return false;
-  if (desde && fecha < desde) return false;
-  if (hasta && fecha > hasta) return false;
-
-  return true;
+  return contenido.includes(texto);
 }
 
 function tipoDeudaNormalizado(valor) {
@@ -1638,10 +1661,9 @@ function seleccionarResumenMovil(filtro) {
   renderPedidosPaginados(true);
 }
 function cambiarPantallaResumenMovil() {
-  if (!mediaResumenMovil.matches && filtroResumenMovil) {
-    filtroResumenMovil = "";
-    renderPedidosPaginados(true);
-  }
+  const limpiarResumen = !mediaResumenMovil.matches && !!filtroResumenMovil;
+  if (limpiarResumen) filtroResumenMovil = "";
+  renderPedidosPaginados(limpiarResumen);
 }
 if (mediaResumenMovil.addEventListener) mediaResumenMovil.addEventListener("change", cambiarPantallaResumenMovil);
 else if (mediaResumenMovil.addListener) mediaResumenMovil.addListener(cambiarPantallaResumenMovil);
@@ -1709,8 +1731,9 @@ function renderPedidosPaginados(resetPage = false) {
 
   if (!tabla) return;
 
+  const filtros = leerFiltrosPedidos();
   const baseFiltrada = pedidosDB
-    .filter(pedidoCumpleFiltros)
+    .filter(p => pedidoCumpleFiltros(p, filtros))
     .sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
   const filtrados = mediaResumenMovil.matches && filtroResumenMovil
     ? baseFiltrada.filter(p => coincideResumenMovil(p, filtroResumenMovil))
@@ -1726,9 +1749,18 @@ function renderPedidosPaginados(resetPage = false) {
   const inicio = (paginaActualPedidos - 1) * pedidosPorPagina;
   const fin = Math.min(inicio + pedidosPorPagina, total);
   const pagina = filtrados.slice(inicio, fin);
-  renderTarjetasMoviles(pagina, baseFiltrada);
-
-  tabla.innerHTML = "";
+  // Construir solo la vista visible. Las pantallas anteriores aún usan la tabla en móvil.
+  const tarjetas = document.getElementById("mobileOrderCards");
+  const resumen = document.getElementById("mobileOrderSummary");
+  const usarTarjetas = mediaResumenMovil.matches && tarjetas && resumen;
+  if (usarTarjetas) {
+    if (tabla.childElementCount) tabla.replaceChildren();
+    renderTarjetasMoviles(pagina, baseFiltrada);
+  } else {
+    if (tarjetas?.childElementCount) tarjetas.replaceChildren();
+    if (resumen?.childElementCount) resumen.replaceChildren();
+    tabla.innerHTML = pagina.map(pedidoFilaHTML).join("");
+  }
 
   if (!total) {
     if (emptyState) {
@@ -1744,11 +1776,9 @@ function renderPedidosPaginados(resetPage = false) {
     emptyState.textContent = "— SIN PEDIDOS —";
   }
 
-  tabla.innerHTML = pagina.map(pedidoFilaHTML).join("");
   renderPaginacionPedidos(total, paginas, inicio, fin);
 
-  if (typeof aplicarPermisosComanda === "function") aplicarPermisosComanda();
-  if (typeof aplicarColoresEstadosYAbonos === "function") setTimeout(aplicarColoresEstadosYAbonos, 30);
+  if (!usarTarjetas && typeof aplicarColoresEstadosYAbonos === "function") setTimeout(aplicarColoresEstadosYAbonos, 30);
 }
 
 function cambiarPaginaPedidos(delta) {
@@ -3746,48 +3776,8 @@ window.addEventListener("DOMContentLoaded", async () => {
   inyectarEstilosAppFinal();
 
   try {
-    await cargarClientesBusqueda();
-  } catch (e) {
-    console.error("Error cargando clientes para búsqueda:", e);
-  }
-
-  try {
-    await cargarMateriales();
-  } catch (e) {
-    console.error("Error cargando materiales:", e);
-  }
-
-  try {
-    await cargarTiposImpresion();
-  } catch (e) {
-    console.error("Error cargando tipos de impresión:", e);
-  }
-
-  try {
-    await cargarOperadoresComandaDesdeSupabase();
-  } catch (e) {
-    console.error("Error cargando operadores:", e);
-  }
-
-  try {
-    await cargarPedidos();
+    await cargarPedidos(true, { inicio: true });
   } catch (e) {
     console.error("Error cargando pedidos al iniciar:", e);
   }
-
-  try {
-    if (typeof cargarOperadoresEnComanda === "function") {
-      await cargarOperadoresEnComanda();
-    }
-  } catch (e) {
-    console.error("Error cargando operadores fallback:", e);
-  }
-
-  aplicarOperadorSesion();
-
-  if (typeof aplicarPermisosComanda === "function") aplicarPermisosComanda();
 });
-
-
-
-
