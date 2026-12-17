@@ -149,3 +149,64 @@
   window.ComandaMobileUI = {version:"1.0.0", refresh:schedule};
   applyMode();
 })();
+
+;(function mobileNavigation(){
+  "use strict";
+  const media=window.matchMedia("(max-width:720px)");
+  const names={"index.html":"Pedidos","precios.html":"Precios","clientes.html":"Clientes","label.html":"Label","cotizador.html":"Cotizador","organizador de ideas.html":"Organizador","estadisticas.html":"Estadísticas","marketing.html":"Marketing","materiales.html":"Materiales","compras.html":"Compras","contabilidad.html":"Contabilidad","configuracion.html":"Configuración"};
+  const old=new WeakMap();
+  const style=document.createElement("style");
+  style.id="comanda-mobile-nav-v2";
+  style.textContent=`@media(max-width:720px){
+    html body:has(#authMenu){padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
+    html body .header:has(#authMenu){overflow:visible!important}
+    html body #mobileMenuBtn{display:none!important}
+    html body #authMenu.header-tabs{
+      position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;
+      z-index:950!important;display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+      align-items:center!important;justify-content:flex-start!important;width:100%!important;max-width:100vw!important;
+      min-width:0!important;height:auto!important;min-height:65px!important;max-height:none!important;
+      margin:0!important;padding:8px 10px calc(8px + env(safe-area-inset-bottom))!important;
+      gap:7px!important;border:0!important;border-top:1px solid #dfe5ef!important;border-radius:0!important;
+      background:#fff!important;box-shadow:0 -4px 18px #12294a12!important;box-sizing:border-box!important;
+      overflow-x:auto!important;overflow-y:hidden!important;-webkit-overflow-scrolling:touch;
+      scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x;
+    }
+    html body #authMenu.header-tabs::-webkit-scrollbar{display:none}
+    html body #authMenu.header-tabs>.tab-btn,html body #authMenu.header-tabs>.storage-pill{
+      flex:0 0 auto!important;width:auto!important;min-width:76px!important;max-width:none!important;
+      min-height:47px!important;height:47px!important;max-height:none!important;margin:0!important;
+      padding:0 12px!important;border:1px solid #e0e5ef!important;border-radius:11px!important;
+      background:#f5f7fb!important;color:#243650!important;
+      font:600 12px/1 system-ui,-apple-system,sans-serif!important;letter-spacing:0!important;
+      text-transform:none!important;white-space:nowrap!important;text-decoration:none!important;
+      text-align:center!important;align-items:center!important;justify-content:center!important;
+    }
+    html body #authMenu.header-tabs>.tab-btn.active{background:#153bff!important;border-color:#153bff!important;color:#fff!important}
+    html body #authMenu .status-dot{display:none!important}
+    html body #authMenu .tab-btn::before,html body #authMenu .tab-btn::after{content:none!important}
+  }`;
+  document.head.appendChild(style);
+  function normalize(){
+    const nav=document.getElementById("authMenu");if(!nav)return;
+    for(const a of nav.querySelectorAll("a.tab-btn")){
+      if(!old.has(a))old.set(a,a.textContent);
+      const original=old.get(a);
+      let href=(a.getAttribute("href")||"").split("?")[0].split("/").pop();
+      try{href=decodeURIComponent(href).toLowerCase();}catch(e){href=href.toLowerCase();}
+      const label=names[href]||(href==="#"&&/corp[oó]reos/i.test(original)?"Corpóreos":original.replace(/^[^\p{L}\p{N}]+/u,"").trim());
+      const target=media.matches?label:original;
+      if(a.textContent!==target)a.textContent=target;
+    }
+  }
+  function init(){
+    document.head.appendChild(style);
+    const nav=document.getElementById("authMenu");if(!nav)return;
+    const obs=new MutationObserver(normalize);
+    obs.observe(nav,{childList:true,subtree:true,characterData:true});
+    normalize();
+    if(media.addEventListener)media.addEventListener("change",normalize);
+    else if(media.addListener)media.addListener(normalize);
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
+})();
