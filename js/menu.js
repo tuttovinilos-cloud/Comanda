@@ -323,7 +323,8 @@ console.log("MENU GLOBAL conectado v45 compras y contabilidad");
     marcarMenuListo();
 
     updateStickyOffsets();
-    cargarOperadoresEnComanda();
+    // Pedidos también necesita estos selectores y espera la misma consulta.
+    window.operadoresComandaReady = cargarOperadoresEnComanda();
     syncStorageBadge();
 
     window.addEventListener("resize", updateStickyOffsets);
