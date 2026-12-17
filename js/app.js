@@ -1654,14 +1654,10 @@ function renderTarjetasMoviles(pagina, filtrados) {
   if (!cont || !resumen) return;
   const clasificaPago = p => {
     const d = resumenPagoSimplePedido(p);
-    if (d.estado === "PAGADO" || d.estado === "A_FAVOR") return ["No debe", "green"];
-    if (d.estado === "ABONADO") return ["Debe · abonado", "yellow"];
-    if (d.estado === "PENDIENTE") return ["Debe", "red"];
-    return ["Sin monto", "neutral"];
-  };
-  const fecha = v => {
-    const m = String(v || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    return m ? m[3] + "/" + m[2] + "/" + m[1] : String(v || "—");
+    if (d.estado === "PAGADO" || d.estado === "A_FAVOR") return ["Pagado / sin deuda", "green"];
+    if (d.estado === "ABONADO") return ["Abonado · tiene saldo pendiente", "red"];
+    if (d.estado === "PENDIENTE") return ["Tiene saldo pendiente", "red"];
+    return ["Sin monto definido", "neutral"];
   };
   const fechaCorta = v => {
     const m = String(v || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -1675,33 +1671,35 @@ function renderTarjetasMoviles(pagina, filtrados) {
     return t || "Entrega";
   };
   const opciones = [
-    ["listos", "Listos", "green"],
-    ["procesos", "En proceso", "yellow"],
-    ["saldo", "Con saldo", "red"],
-    ["", "Todos", "blue"]
+    ["procesos", "En proceso", "yellow", '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>'],
+    ["saldo", "Con saldo", "red", '<path d="M12 3v18M16 7H10a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6H8"/>'],
+    ["listos", "Listos", "green", '<path d="m5 12 4 4L19 6"/>'],
+    ["", "Todos", "blue", '<path d="M5 7h14M5 12h14M5 17h14"/>']
   ];
   const activo = mediaResumenMovil.matches ? filtroResumenMovil : "";
-  resumen.innerHTML = '<div class="mv2-summary-head"><span>RESUMEN DE PEDIDOS · FILTRO RÁPIDO</span></div>' +
-    '<div class="mv2-summary-buttons">' + opciones.map(([key,label,color]) => {
-      const count = filtrados.filter(p => coincideResumenMovil(p,key)).length;
-      return '<button type="button" class="mv2-summary-btn '+color+'" aria-pressed="'+(activo===key)+'" onclick="seleccionarResumenMovil(\''+key+'\')"><span class="mv2-summary-label">'+label+'</span><strong>'+count+'</strong></button>';
-    }).join("") + '</div>';
+  resumen.innerHTML = '<div class="mv2-summary-buttons">' + opciones.map(([key,label,color,icon]) => {
+    const count = filtrados.filter(p => coincideResumenMovil(p,key)).length;
+    return '<button type="button" class="mv2-summary-btn '+color+'" aria-pressed="'+(activo===key)+'" onclick="seleccionarResumenMovil(\''+key+'\')"><span class="mv2-summary-top"><span class="mv2-summary-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg></span><strong>'+count+'</strong></span><span class="mv2-summary-label">'+label+'</span></button>';
+  }).join("") + '</div>';
   cont.innerHTML = pagina.map(p => {
     const id = Number(p.id);
     if (!Number.isSafeInteger(id)) return "";
     const pago = clasificaPago(p);
-    const pagoBreve = pago[0] === "Debe · abonado" ? "Abonado" : pago[0];
     const st = String(p.estatus_trabajo || "Solicitud");
-    const color = ({Listo:"green",Revisado:"yellow",Solicitud:"red","En curso":"dark"})[st] || "neutral";
+    const color = ({Listo:"green",Revisado:"yellow",Solicitud:"purple","En curso":"blue"})[st] || "neutral";
     const entrega = metodoEntrega(p.tipo_entrega);
-    const fechaEntrega = fechaCorta(p.fecha_entrega);
+    const fechaEntrega = p.fecha_entrega ? entrega+" "+fechaCorta(p.fecha_entrega) : entrega+" · sin fecha";
+    const cliente = escapeHtml(p.cliente || "Sin cliente");
+    const material = escapeHtml(p.material || "Sin material");
+    const impresion = escapeHtml(p.tipo_impresion || "Sin impresión");
+    const editar = ' onclick="openEditOrder('+id+')"';
     return '<article class="mv2-card">' +
-      '<button type="button" class="mv2-open" onclick="openEditOrder('+id+')" aria-label="Abrir pedido '+id+'">' +
-      '<span class="mv2-card-top"><strong title="'+escapeHtml(p.cliente || "Sin cliente")+'">'+escapeHtml(p.cliente || "Sin cliente")+'</strong><span>#'+id+' · '+escapeHtml(fechaCorta(p.fecha))+' ›</span></span></button>' +
-      '<div class="mv2-tags"><div class="mv2-tag blue" title="Impresión: '+escapeHtml(p.tipo_impresion || "Sin tipo")+'">'+escapeHtml(p.tipo_impresion || "Sin tipo")+'</div>' +
-      '<button type="button" class="mv2-tag '+pago[1]+'" aria-label="Pago: '+escapeHtml(pago[0])+'" onclick="abrirPagoPedidoSeguro('+id+')">'+escapeHtml(pagoBreve)+'</button>' +
-      '<label class="mv2-tag '+color+' mv2-status"><span aria-hidden="true">'+escapeHtml(st)+'</span><select aria-label="Estado de producción" onchange="actualizarEstadoMovil('+id+', this)">'+["Solicitud","En curso","Revisado","Listo"].map(x=>'<option'+(x===st?' selected':'')+'>'+x+'</option>').join("")+'</select></label>' +
-      '<button type="button" class="mv2-tag mv2-delivery" onclick="openEditOrder('+id+')" aria-label="'+escapeHtml(entrega+' '+fechaEntrega)+'"><span>'+escapeHtml(entrega)+'</span><small>'+escapeHtml(fechaEntrega)+'</small></button></div></article>';
+      '<div class="mv2-order-top"><button type="button" class="mv2-client"'+editar+' title="'+cliente+'">'+cliente+'</button>' +
+      '<button type="button" class="mv2-pay-dot '+pago[1]+'" title="'+escapeHtml(pago[0])+'" aria-label="Pago pedido '+id+': '+escapeHtml(pago[0])+'" onclick="abrirPagoPedidoSeguro('+id+')"><span aria-hidden="true"></span></button>' +
+      '<label class="mv2-status '+color+'"><span aria-hidden="true">'+escapeHtml(st)+'</span><select aria-label="Estado de producción del pedido '+id+'" onchange="actualizarEstadoMovil('+id+', this)">'+["Solicitud","En curso","Revisado","Listo"].map(x=>'<option'+(x===st?' selected':'')+'>'+x+'</option>').join("")+'</select></label></div>' +
+      '<button type="button" class="mv2-order-specs"'+editar+' title="#'+id+' · '+material+' · '+impresion+'"><span class="mv2-order-number">#'+id+'</span><span class="mv2-spec-material">'+material+'</span><span class="mv2-spec-print">'+impresion+'</span></button>' +
+      '<button type="button" class="mv2-order-dates"'+editar+'><span>Emisión '+escapeHtml(fechaCorta(p.fecha))+'</span><strong title="'+escapeHtml(fechaEntrega)+'">'+escapeHtml(fechaEntrega)+'</strong></button>' +
+      '<button type="button" class="mv2-order-chevron"'+editar+' aria-label="Abrir pedido '+id+'"><svg viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 5 5 5-5 5"/></svg></button></article>';
   }).join("");
 }
 
