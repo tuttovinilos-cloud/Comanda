@@ -6,16 +6,50 @@
   const root = document.documentElement;
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const mobile = window.matchMedia("(max-width:720px), (max-width:1024px) and (pointer:coarse)");
+  // Algunos navegadores de teléfono informan un ancho de escritorio.
+  // La preferencia es local a este navegador y se puede restablecer con ?vista=auto.
+  const key = "comanda_vista_movil";
+  const vista = new URLSearchParams(location.search).get("vista");
+  let forzarMovil = vista === "movil";
+  try {
+    if (vista === "movil") localStorage.setItem(key, "1");
+    else if (vista === "auto") localStorage.removeItem(key);
+    else forzarMovil = localStorage.getItem(key) === "1";
+  } catch (_) { /* La elección por URL funciona también sin almacenamiento local. */ }
+
+  const consulta = forzarMovil ? "all" : [
+    "(max-width:720px)",
+    "(max-width:1100px) and (pointer:coarse) and (hover:none)",
+    "(max-width:1100px) and (max-aspect-ratio:2/3) and (display-mode:standalone)"
+  ].join(", ");
+  const mobile = window.matchMedia(consulta);
+  // Usar el mismo criterio para la tabla, las tarjetas, los formularios y el menú.
+  function ajustarEstilos() {
+    document.querySelectorAll("style[data-comanda-movil]").forEach(el => {
+      el.media = consulta;
+    });
+  }
+  ajustarEstilos();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", ajustarEstilos, {once:true});
+  }
   const meta = document.querySelector('meta[name="viewport"]');
   const originalViewport = meta ? meta.content : "";
   const selector = 'input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="range"]):not([type="color"]),textarea,select,[contenteditable="true"],[contenteditable="plaintext-only"]';
   const restored = new Map();
   let activeOverlay = null, activePanel = null, raf = 0, scrollTimer = 0;
+  let escala = 1;
   let baseline = 0, lastKeyboard = false;
   const style = document.createElement("style");
   style.id = "comanda-mobile-global-style";
   style.textContent = `
+    html.comanda-escala-movil body{min-height:var(--comanda-viewport-height,100dvh)}
+    html.comanda-escala-movil .modal-backdrop>.modal{
+      max-width:100%!important;min-width:0!important;
+      max-height:calc(var(--comanda-viewport-height,100dvh) - 32px)!important;
+      overflow:auto!important;
+    }
+    html.comanda-escala-movil .modal-backdrop .form-grid{grid-template-columns:1fr!important}
     html.comanda-mobile-ui{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     html.comanda-mobile-ui body :is(${selector}){
       font-size:17px!important;
@@ -86,18 +120,31 @@
     raf = 0;
     if (!mobile.matches) return;
     const v = window.visualViewport;
-    if (v && Math.abs(v.scale - 1) > 0.05) return;
+    // Si el navegador reduce una página de escritorio al ancho del teléfono,
+    // adaptar el tamaño de los controles sin cambiar el zoom del usuario.
+    const ancho = root.clientWidth;
+    const movilVertical = ancho > 720 && window.innerHeight > ancho * 1.5;
+    const adaptable = document.querySelector("style[data-comanda-movil], .login-shell");
+    const factor = movilVertical && adaptable && CSS.supports("zoom","2")
+      ? Math.min(3, ancho / 410) : 1;
+    if (factor !== escala) {
+      escala = factor;
+      root.classList.toggle("comanda-escala-movil", escala !== 1);
+      if (escala === 1) root.style.removeProperty("zoom");
+      else root.style.zoom = String(escala);
+    }
+    if (v && v.scale > 1.05) return;
     const height = Math.round(v ? v.height : window.innerHeight);
     const top = Math.round(v ? v.offsetTop : 0);
     const el = document.activeElement;
     if (!editable(el)) baseline = Math.max(height, window.innerHeight);
     if (!baseline) baseline = Math.max(height, window.innerHeight);
     const keyboard = editable(el) && Math.max(baseline, window.innerHeight) - height > 100;
-    root.style.setProperty("--comanda-viewport-height", height + "px");
-    root.style.setProperty("--comanda-viewport-top", top + "px");
+    root.style.setProperty("--comanda-viewport-height", height / escala + "px");
+    root.style.setProperty("--comanda-viewport-top", top / escala + "px");
     // Compatibilidad con los modales compactos de Pedidos.
-    root.style.setProperty("--mv2-viewport-height", height + "px");
-    root.style.setProperty("--mv2-viewport-top", top + "px");
+    root.style.setProperty("--mv2-viewport-height", height / escala + "px");
+    root.style.setProperty("--mv2-viewport-top", top / escala + "px");
     root.classList.toggle("comanda-keyboard-open", keyboard);
     fitPanels(el, keyboard);
     lastKeyboard = keyboard;
@@ -114,8 +161,10 @@
       } else meta.content = originalViewport;
     }
     if (!mobile.matches) {
+      if (escala !== 1) root.style.removeProperty("zoom");
+      escala = 1;
       clearPanels();
-      root.classList.remove("comanda-keyboard-open");
+      root.classList.remove("comanda-keyboard-open", "comanda-escala-movil");
       ["--comanda-viewport-height","--comanda-viewport-top","--mv2-viewport-height","--mv2-viewport-top"].forEach(x=>root.style.removeProperty(x));
       restored.forEach(([value,priority],el)=>{ if(value) el.style.setProperty("font-size",value,priority); else el.style.removeProperty("font-size"); });
       restored.clear();
@@ -146,18 +195,19 @@
   if(mobile.addEventListener) mobile.addEventListener("change",applyMode);
   else if(mobile.addListener) mobile.addListener(applyMode);
   document.addEventListener("DOMContentLoaded",()=>{ document.head.appendChild(style); schedule(); },{once:true});
-  window.ComandaMobileUI = {version:"1.0.0", refresh:schedule};
+  window.ComandaMobileUI = {version:"1.1.0", media:mobile, refresh:schedule};
   applyMode();
 })();
 
 ;(function mobileNavigation(){
   "use strict";
-  const media=window.matchMedia("(max-width:720px)");
+  const media=window.ComandaMobileUI.media;
   const names={"index.html":"Pedidos","precios.html":"Precios","clientes.html":"Clientes","label.html":"Label","cotizador.html":"Cotizador","organizador de ideas.html":"Organizador","estadisticas.html":"Estadísticas","marketing.html":"Marketing","materiales.html":"Materiales","compras.html":"Compras","contabilidad.html":"Contabilidad","configuracion.html":"Configuración"};
   const old=new WeakMap();
   const style=document.createElement("style");
   style.id="comanda-mobile-nav-v2";
-  style.textContent=`@media(max-width:720px){
+  style.media=media.media;
+  style.textContent=`
     html body:has(#authMenu){padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
     html body .header:has(#authMenu){overflow:visible!important}
     html body #mobileMenuBtn{display:none!important}
@@ -185,7 +235,7 @@
     html body #authMenu#authMenu.header-tabs>.tab-btn.active{background:#153bff!important;border-color:#153bff!important;color:#fff!important}
     html body #authMenu .status-dot{display:none!important}
     html body #authMenu .tab-btn::before,html body #authMenu .tab-btn::after{content:none!important}
-  }`;
+  `;
   document.head.appendChild(style);
   function normalize(){
     const nav=document.getElementById("authMenu");if(!nav)return;

@@ -1648,7 +1648,7 @@ async function actualizarEstadoMovil(id, select) {
   }
 }
 let filtroResumenMovil = "";
-const mediaResumenMovil = window.matchMedia("(max-width:720px)");
+const mediaResumenMovil = window.ComandaMobileUI?.media || window.matchMedia("(max-width:720px)");
 function coincideResumenMovil(p, filtro) {
   if (filtro === "listos") return p.estatus_trabajo === "Listo";
   if (filtro === "procesos") return ["Solicitud", "Revisado", "En curso"].includes(p.estatus_trabajo || "Solicitud");
