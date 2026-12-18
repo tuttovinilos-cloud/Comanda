@@ -1674,12 +1674,13 @@ function renderTarjetasMoviles(pagina, filtrados) {
   const cont = document.getElementById("mobileOrderCards");
   const resumen = document.getElementById("mobileOrderSummary");
   if (!cont || !resumen) return;
+  const montoMovil = new Intl.NumberFormat("es-VE", {minimumFractionDigits:2, maximumFractionDigits:2});
   const clasificaPago = p => {
     const d = resumenPagoSimplePedido(p);
-    if (d.estado === "PAGADO" || d.estado === "A_FAVOR") return ["Pagado / sin deuda", "green"];
-    if (d.estado === "ABONADO") return ["Abonado · tiene saldo pendiente", "red"];
-    if (d.estado === "PENDIENTE") return ["Tiene saldo pendiente", "red"];
-    return ["Sin monto definido", "neutral"];
+    if (d.estado === "A_FAVOR" || d.aFavor > 0.009) return ["A favor", "green"];
+    if (d.estado === "PAGADO") return ["Pagado", "green"];
+    if (d.saldo > 0.009) return ["Debe $" + montoMovil.format(d.saldo) + " · " + d.tipo, "red"];
+    return d.total > 0.009 ? ["Pagado", "green"] : ["Sin monto", "neutral"];
   };
   const fechaCorta = v => {
     const m = String(v || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -1717,9 +1718,11 @@ function renderTarjetasMoviles(pagina, filtrados) {
     const editar = ' onclick="openEditOrder('+id+')"';
     return '<article class="mv2-card">' +
       '<div class="mv2-order-top"><button type="button" class="mv2-client"'+editar+' title="'+cliente+'">'+cliente+'</button>' +
-      '<button type="button" class="mv2-pay-dot '+pago[1]+'" title="'+escapeHtml(pago[0])+'" aria-label="Pago pedido '+id+': '+escapeHtml(pago[0])+'" onclick="abrirPagoPedidoSeguro('+id+')"><span aria-hidden="true"></span></button>' +
       '<label class="mv2-status '+color+'"><span aria-hidden="true">'+escapeHtml(st)+'</span><select aria-label="Estado de producción del pedido '+id+'" onchange="actualizarEstadoMovil('+id+', this)">'+["Solicitud","En curso","Revisado","Listo"].map(x=>'<option'+(x===st?' selected':'')+'>'+x+'</option>').join("")+'</select></label></div>' +
+      '<div class="mv2-order-detail">' +
       '<button type="button" class="mv2-order-specs"'+editar+' title="#'+id+' · '+material+' · '+impresion+'"><span class="mv2-order-number">#'+id+'</span><span class="mv2-spec-material">'+material+'</span><span class="mv2-spec-print">'+impresion+'</span></button>' +
+      '<button type="button" class="mv2-pay '+pago[1]+'" title="'+escapeHtml(pago[0])+'" aria-label="Pago pedido '+id+': '+escapeHtml(pago[0])+'" onclick="abrirPagoPedidoSeguro('+id+')">'+escapeHtml(pago[0])+'</button>' +
+      '</div>' +
       '<button type="button" class="mv2-order-dates"'+editar+'><span>Emisión '+escapeHtml(fechaCorta(p.fecha))+'</span><strong title="'+escapeHtml(fechaEntrega)+'">'+escapeHtml(fechaEntrega)+'</strong></button>' +
       '<button type="button" class="mv2-order-chevron"'+editar+' aria-label="Abrir pedido '+id+'"><svg viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 5 5 5-5 5"/></svg></button></article>';
   }).join("");

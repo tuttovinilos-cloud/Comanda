@@ -3263,7 +3263,7 @@ html.menu-ready .header-tabs,.header.menu-ready .header-tabs{opacity:1!important
  .cl-mob-summary button[aria-pressed="true"] span{color:white}
  html body:not(.cl-admin-mode) .layout>.card>.table-scroll{display:none!important}
  html body:not(.cl-admin-mode) .cl-mob-list{display:block;border:1px solid #cbd6e6;border-radius:12px;overflow:hidden}
- .cl-mob-row{min-height:58px;background:white;border-bottom:1px solid #c5d0df;padding:4px 8px;display:grid;grid-template-columns:minmax(0,1fr) 16px;grid-template-rows:16px 14px minmax(17px,auto);gap:1px 5px;font:400 11px/1.2 system-ui,-apple-system,sans-serif;color:#334155}
+ .cl-mob-row{position:relative;isolation:isolate;min-height:58px;background:white;border-bottom:1px solid #c5d0df;padding:4px 8px;display:grid;grid-template-columns:minmax(0,1fr) 16px;grid-template-rows:16px 14px minmax(17px,auto);gap:1px 5px;font:400 11px/1.2 system-ui,-apple-system,sans-serif;color:#334155}
  .cl-mob-row:nth-child(even){background:#dce5f1}
  .cl-mob-row:last-child{border-bottom:0}
  .cl-mob-row button{border:0;background:transparent;padding:0;color:inherit;font:inherit;min-width:0;cursor:pointer;text-align:left}
@@ -3275,15 +3275,50 @@ html.menu-ready .header-tabs,.header.menu-ready .header-tabs{opacity:1!important
  .cl-mob-info>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
  .cl-mob-info .cl-mob-history{margin-left:auto;white-space:nowrap;color:#0065cb;font-weight:650;flex:none}
  .cl-mob-balances{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
- .cl-mob-balances>button{display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;font-weight:600}
- .cl-mob-balances>button>span{overflow:hidden;text-overflow:ellipsis}
+ .cl-mob-balances>.cl-mob-account{display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;font-weight:600}
+ .cl-mob-balances>.cl-mob-account>span{overflow:hidden;text-overflow:ellipsis}
  .cl-mob-balances b{font-size:9px;color:#64748b}
  .cl-mob-balances .debe{color:#b91c1c}.cl-mob-balances .favor{color:#16803c}.cl-mob-balances .cero{color:#64748b}
+ .cl-mob-name::after{content:"";position:absolute;inset:0;z-index:1}
+ .cl-mob-info .cl-mob-history{position:relative;z-index:2}
  .cl-mob-chevron{grid-column:2;grid-row:1/4;display:grid;place-items:center;color:#8b98aa!important;font-size:19px!important}
  .cl-mob-empty{padding:15px;text-align:center;background:#fff;color:#64748b;font:13px system-ui}
  html body.cl-admin-mode .layout>.card>.table-scroll{display:block!important}
  .clientes-pagination{border:0!important;background:transparent!important;padding:9px 0!important}
  .clientes-pagination .mini-btn{min-height:38px!important}
+ #deudaBackdrop .cuenta-unificada-modal{display:flex!important;flex-direction:column;overflow:hidden!important;max-height:calc(var(--comanda-viewport-height,100dvh) - 24px)!important}
+ #deudaBackdrop .modal-header,#deudaBackdrop .cuenta-tabs,#deudaBackdrop .modal-footer{flex:none}
+ #cuentaVistaEstado,#cuentaVistaMovimientos{overflow:auto;min-height:0;overscroll-behavior:contain}
+ #deudaBackdrop .modal-body{max-height:none!important;overflow:visible!important}
+ #deudaBackdrop .form-grid{grid-template-columns:minmax(0,1fr)!important}
+ #deudaBackdrop .field{min-width:0}
+ #deudaBackdrop .modal-footer button,#deudaBackdrop .cuenta-tab{min-height:42px!important;font-size:12px!important}
+ #deudaBackdrop .historial-general-sub,.estado-cuenta-head,.estado-cuenta-money.vacio{display:none}
+ .estado-cuenta-top{grid-template-columns:minmax(0,1fr)}
+ .estado-cuenta-resumen,.estado-cuenta-conciliacion-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .estado-cuenta-copy{width:100%}
+ .estado-cuenta-wrap{overflow:hidden}
+ .estado-cuenta-row{min-width:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:10px}
+ .estado-cuenta-fecha,.estado-cuenta-movimiento{grid-column:1/-1}
+ .estado-cuenta-fecha{font-size:11px}
+ .estado-cuenta-fecha small{display:inline;margin-left:8px;font-size:10px}
+ .estado-cuenta-movimiento strong,.estado-cuenta-movimiento small,.estado-cuenta-kpi strong,.estado-cuenta-money,.estado-cuenta-saldo{white-space:normal;overflow-wrap:anywhere;font-size:12px}
+ .estado-cuenta-movimiento summary{font-size:10px;padding:4px 0}
+ .estado-cuenta-money{text-align:left}
+ .estado-cuenta-saldo{grid-column:2;text-align:right}
+ .estado-cuenta-money::before,.estado-cuenta-saldo::before{display:block;font:600 10px system-ui;color:#52617a}
+ .estado-cuenta-money.cargo::before{content:"Cargo"}
+ .estado-cuenta-money.abono::before{content:"Abono"}
+ .estado-cuenta-saldo::before{content:"Saldo"}
+</style>
+<style>
+ #accionesCliente{position:fixed;inset:auto 0 0;margin:0 auto;box-sizing:border-box;width:min(100%,480px);max-width:100%;max-height:calc(var(--comanda-viewport-height,100dvh) - 16px);overflow:auto;padding:18px 16px calc(16px + env(safe-area-inset-bottom));border:0;border-radius:20px 20px 0 0;background:#f2f4fa;color:#142440;font:15px system-ui}
+ #accionesCliente::backdrop{background:rgba(12,23,47,.45)}
+ #accionesCliente h2{font:700 19px/1.25 system-ui;margin:0 4px 14px;overflow-wrap:anywhere}
+ #accionesCliente button{display:block;width:100%;text-align:left;margin:6px 0 0;border:none;border-radius:12px;background:white;color:#153bba;font:650 16px system-ui;min-height:50px;padding:12px 16px;cursor:pointer}
+ #accionesCliente button small{display:block;color:#52617a;font:400 13px system-ui;margin-top:3px}
+ #accionesCliente button:last-child{text-align:center;color:#38465b;margin-top:14px}
+ #accionesCliente button:active{background:#dce5f1}
 </style>
 <link rel="manifest" href="./manifest.webmanifest?v=2">
 <link rel="apple-touch-icon" sizes="180x180" href="./tutto-app-icon-180.png">
@@ -3411,6 +3446,13 @@ html.menu-ready .header-tabs,.header.menu-ready .header-tabs{opacity:1!important
   </section>
 </div>
 
+<dialog id="accionesCliente" aria-labelledby="accionesClienteNombre">
+  <h2 id="accionesClienteNombre"></h2>
+  <button type="button" data-accion="editar">Editar</button>
+  <button type="button" data-accion="estado">Estado de cuenta<small>Ver saldos y agregar un abono</small></button>
+  <button type="button" data-accion="movimientos">Movimientos</button>
+  <button type="button" data-accion="cancelar">Cancelar</button>
+</dialog>
 <div class="modal-backdrop" id="clienteBackdrop" onclick="cerrarClienteSiFondo(event)">
   <div class="modal">
     <div class="modal-header">
@@ -4558,11 +4600,29 @@ function renderClientesMovil(lista){
   el.innerHTML=lista.map(c=>{
     const id=Number(c.id);if(!Number.isSafeInteger(id))return "";
     const nombre=escapeHtml(c.nombre||"Sin nombre"),telefono=escapeHtml(limpiarDatoCliente(c.telefono_general||c.telefono)||"Sin teléfono"),pedidos=contarPedidosCliente(c.nombre,c.id),d=deudaCliente(c),known=clientesDeudaMap.has(id);
-    return `<article class="cl-mob-row"><div class="cl-mob-main"><button class="cl-mob-name" type="button" title="${nombre}" onclick="editarCliente(${id})">${nombre}</button><span class="cl-mob-state ${c.activo===true?'active':''}">${c.activo===true?'Activo':'Inactivo'}</span></div>
+    return `<article class="cl-mob-row"><div class="cl-mob-main"><button class="cl-mob-name" type="button" title="${nombre}" aria-haspopup="dialog" onclick="accionesClienteMovil(${id})">${nombre}</button><span class="cl-mob-state ${c.activo===true?'active':''}">${c.activo===true?'Activo':'Inactivo'}</span></div>
     <div class="cl-mob-info"><span>#${id} · ${telefono}</span><button class="cl-mob-history" type="button" onclick="verHistorialCliente(${id})">${pedidos} ${pedidos===1?'pedido':'pedidos'}</button></div>
-    <div class="cl-mob-balances"><button type="button" aria-label="Cuenta DIVISA" onclick="abrirCuentaCliente(${id},'estado')">${saldo("DIVISA",d.divisa,known)}</button><button type="button" aria-label="Cuenta BCV" onclick="abrirCuentaCliente(${id},'estado')">${saldo("BCV",d.bcv,known)}</button></div>
-    <button class="cl-mob-chevron" type="button" aria-label="Editar ${nombre}" onclick="editarCliente(${id})">›</button></article>`;
+    <div class="cl-mob-balances"><span class="cl-mob-account">${saldo("DIVISA",d.divisa,known)}</span><span class="cl-mob-account">${saldo("BCV",d.bcv,known)}</span></div>
+    <span class="cl-mob-chevron" aria-hidden="true">›</span></article>`;
   }).join("");
+}
+
+function accionesClienteMovil(id){
+  const cliente = clientesDB.find(c => Number(c.id) === id);
+  if (!cliente) return;
+  const dialogo = document.getElementById("accionesCliente");
+  document.getElementById("accionesClienteNombre").textContent = cliente.nombre || "Sin nombre";
+  dialogo.onclick = event => {
+    const accion = event.target.closest("button")?.dataset.accion;
+    if (!accion && event.target !== dialogo) return;
+    dialogo.close();
+    if (accion === "editar") editarCliente(id);
+    if (accion === "estado" || accion === "movimientos") {
+      abrirCuentaCliente(id, accion);
+      document.getElementById(accion === "estado" ? "cuentaVistaEstado" : "cuentaVistaMovimientos").scrollTop = 0;
+    }
+  };
+  dialogo.showModal();
 }
 
 function renderClientes(lista){
