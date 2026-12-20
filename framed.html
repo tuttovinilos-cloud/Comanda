@@ -120,7 +120,8 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:2px}input[type=color]::-
 .fname{font-size:12px;color:var(--muted);margin-top:6px;word-break:break-all}.fname b{color:var(--ink)}
 .check{display:flex;gap:8px;align-items:center;font-size:12.5px;margin:0 0 10px;cursor:pointer}
 .check input{width:17px;height:17px;accent-color:var(--blue)}
-.actions{display:grid;grid-template-columns:auto 1fr auto;gap:8px}
+.actions{display:grid;grid-template-columns:auto 1fr 1fr auto;gap:8px}
+.wa{background:#1fa855!important;border-color:#1fa855!important;color:#fff!important}.wa:hover:not(:disabled){background:#178f47!important}
 .actions .nav{width:44px;padding:0;font-size:18px}
 .wide{width:100%;margin-bottom:10px}
 #notice{min-height:18px;font-size:12.5px;margin-top:8px}#notice.err{color:#b91c1c}#notice.ok{color:#166534}
@@ -158,7 +159,7 @@ body.dragging::after{content:"Suelta las imágenes para añadirlas";position:fix
  main{gap:8px;padding:8px}
  input[type=number],input[type=text],select{font-size:16px}
  .actions{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px #1524591a}
- .actions button{min-height:48px}.actions .nav{width:52px}
+ .actions{gap:6px}.actions button{min-height:48px;font-size:14px;padding:0 6px}.actions .nav{width:46px}
 }
 </style>
 </head>
@@ -241,11 +242,12 @@ body.dragging::after{content:"Suelta las imágenes para añadirlas";position:fix
     <button id="download" class="ghost wide" type="button">Descargar solo esta imagen</button>
     <div class="actions">
       <button id="prev" class="nav" type="button" aria-label="Imagen anterior">‹</button>
-      <button id="downloadZip" class="primary" type="button">Descargar todo · ZIP</button>
+      <button id="downloadZip" type="button">Descargar</button>
+      <button id="sendZip" class="primary wa" type="button">Enviar</button>
       <button id="next" class="nav" type="button" aria-label="Imagen siguiente">›</button>
     </div>
     <div id="notice" role="status"></div>
-    <p class="hint">Cada imagen guarda sus propios ajustes. Revísalas una a una con ‹ ›, y al final pulsa «Descargar todo» para obtener un único ZIP con todos los JPG listos (p. ej. «A3 nombre.jpg»). Los originales no se modifican.</p>
+    <p class="hint">Cada imagen guarda sus propios ajustes. Revísalas una a una con ‹ ›, y al final pulsa «Descargar» o «Enviar» para obtener un único ZIP con todos los JPG listos (p. ej. «A3 nombre.jpg»). Los originales no se modifican.</p>
   </aside>
 </main>
 
@@ -255,7 +257,7 @@ body.dragging::after{content:"Suelta las imágenes para añadirlas";position:fix
   <button id="svPhotos" type="button">Guardar las imágenes en Fotos</button>
   <button id="svDownload" type="button">Descargar archivo</button>
   <button id="svClose" class="ghost" type="button">Cerrar</button>
-  <p class="hint" style="text-align:center">En el menú que se abre elige «Guardar en Archivos» o «Guardar imágenes». Si un botón no funciona, prueba con otro.</p>
+  <p id="svHint" class="hint" style="text-align:center">En el menú que se abre elige «Guardar en Archivos» o «Guardar imágenes». Si un botón no funciona, prueba con otro.</p>
 </div></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -369,7 +371,7 @@ function render(){
   for(const id of['zoom','zoomIn','zoomOut'])$(id).disabled=!has||busy||stretch;
   $('prev').disabled=$('next').disabled=items.length<2||busy;
   $('applyAll').disabled=items.length<2||busy;
-  $('downloadZip').disabled=busy||!items.some(it=>it.img);
+  $('downloadZip').disabled=$('sendZip').disabled=busy||!items.some(it=>it.img);
   if(!has){
     const e=$('empty');
     if(!v)e.innerHTML='<b>Empieza añadiendo imágenes</b><span>Arrastra archivos a la ventana o</span><label for="files" class="btn primary">Elegir imágenes</label>';
@@ -438,7 +440,7 @@ function updateBadges(){
   }
   $('count').hidden=!items.length;$('count').textContent=items.length;$('clear').hidden=!items.length;
   $('progress').hidden=!ready;$('progressText').textContent=`${seen}/${ready} revisadas`;$('progressBar').style.width=(ready?seen/ready*100:0)+'%';
-  if(!busy)$('downloadZip').textContent=ready>1?`Descargar todo · ZIP (${ready})`:'Descargar todo · ZIP';
+  if(!busy){$('downloadZip').textContent=ready>1?`Descargar (${ready})`:'Descargar';$('sendZip').textContent=ready>1?`Enviar (${ready})`:'Enviar'}
 }
 function buildRow(v){
   const r=document.createElement('div');r.className='file';r.tabIndex=0;r.setAttribute('role','option');
@@ -510,16 +512,22 @@ function download(blob,name){const a=document.createElement('a'),url=URL.createO
 const COARSE=matchMedia('(pointer:coarse)').matches;
 let pending=null;
 const canShare=files=>{try{return!!(navigator.canShare&&navigator.canShare({files}))}catch{return false}};
-function save(blob,name,images){
-  if(!COARSE){download(blob,name);return}
-  const main=new File([blob],name,{type:blob.type||'application/octet-stream'});
+function save(blob,name,images,mode='save'){
+  if(!COARSE&&mode!=='send'){download(blob,name);return}
+  const main=new File([blob],name,{type:blob.type||'application/octet-stream'}),send=mode==='send',share=canShare([main]);
   pending={blob,name,main,images};
-  $('svTitle').textContent=images?`ZIP listo · ${images.length} ${images.length===1?'imagen':'imágenes'}`:'Imagen lista';
+  $('svTitle').textContent=(send?'Listo para enviar · ':'')+(images?`ZIP con ${images.length} ${images.length===1?'imagen':'imágenes'}`:'Imagen lista');
   $('svInfo').textContent=`${name} · ${mb(blob.size)}`;
-  $('svShare').hidden=!canShare([main]);
-  $('svShare').textContent=images?'Guardar ZIP en Archivos':'Guardar / compartir imagen';
-  $('svPhotos').hidden=!(images&&canShare(images));
-  $('svDownload').classList.toggle('primary',$('svShare').hidden);
+  $('svShare').hidden=!share;
+  $('svShare').textContent=send?'Enviar por WhatsApp…':images?'Guardar ZIP en Archivos':'Guardar / compartir imagen';
+  $('svShare').classList.toggle('wa',send);
+  $('svPhotos').hidden=send||!(images&&canShare(images));
+  $('svDownload').classList.toggle('primary',!share);
+  $('svDownload').textContent=send&&!share?'Descargar ZIP':'Descargar archivo';
+  $('svHint').textContent=send
+    ?(share?'En el menú que se abre, elige WhatsApp y luego el contacto o grupo. El ZIP llega como documento: conserva la calidad y los nombres de los archivos.'
+           :'Este navegador no permite enviar archivos directamente. Descarga el ZIP y adjúntalo en WhatsApp con el clip → «Documento».')
+    :'En el menú que se abre elige «Guardar en Archivos» o «Guardar imágenes». Si un botón no funciona, prueba con otro.';
   $('saveSheet').hidden=false;
 }
 async function shareFiles(files){
@@ -565,25 +573,27 @@ $('download').onclick=async()=>{
   }catch(e){notify(e.message,'err')}
   setBusy(false);
 };
-$('downloadZip').onclick=async()=>{
-  const list=items.filter(v=>v.img&&!v.error);if(!list.length||busy)return;
+async function buildZip(btn){
+  const list=items.filter(v=>v.img&&!v.error);if(!list.length||busy)return null;
   const unseen=list.filter(v=>!v.seen).length;
-  if(unseen&&!confirm(`Hay ${unseen} imagen(es) que aún no has revisado; se exportarán con sus ajustes actuales. ¿Descargar igualmente?`))return;
-  setBusy(true);const files=[],errs=[],used=new Set(),btn=$('downloadZip');
+  if(unseen&&!confirm(`Hay ${unseen} imagen(es) que aún no has revisado; se exportarán con sus ajustes actuales. ¿Continuar igualmente?`))return null;
+  setBusy(true);const files=[],errs=[],used=new Set();let out=null;
   for(const[k,v]of list.entries()){
-    btn.textContent=`Preparando ${k+1} de ${list.length}…`;notify(`Preparando ${k+1} de ${list.length}…`);await sleep(20);
+    btn.textContent=`${k+1}/${list.length}…`;notify(`Preparando ${k+1} de ${list.length}…`);await sleep(20);
     try{const{blob,name}=await exportItem(v);let n=name,i=2;while(used.has(n.toLowerCase()))n=name.replace(/\.jpg$/,` ${i++}.jpg`);used.add(n.toLowerCase());
       files.push({name:n,data:new Uint8Array(await blob.arrayBuffer())})}catch(e){errs.push(e.message)}
   }
   if(files.length){
     btn.textContent='Empaquetando…';await sleep(20);
     const zip=makeZip(files),dt=new Date(),stamp=`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
-    save(zip,`Tuttovinilos prints ${stamp}.zip`,files.map(f=>new File([f.data],f.name,{type:'image/jpeg'})));
     const orig=list.reduce((s,v)=>s+v.file.size,0);
     notify(`✓ ZIP con ${files.length} archivo(s) · ${mb(zip.size)} (originales: ${mb(orig)}).`+(errs.length?' No se pudieron preparar: '+errs.join(' '):''),errs.length?'err':'ok');
+    out={zip,name:`Tuttovinilos prints ${stamp}.zip`,images:files.map(f=>new File([f.data],f.name,{type:'image/jpeg'}))};
   }else notify(errs.join(' ')||'No se generó ningún archivo.','err');
-  setBusy(false);
-};
+  setBusy(false);return out;
+}
+$('downloadZip').onclick=async()=>{const r=await buildZip($('downloadZip'));if(r)save(r.zip,r.name,r.images)};
+$('sendZip').onclick=async()=>{const r=await buildZip($('sendZip'));if(r)save(r.zip,r.name,r.images,'send')};
 $('applyAll').onclick=()=>{
   const v=cur();if(!v||items.length<2||busy)return;
   if(!confirm('¿Aplicar los ajustes de esta imagen (formato, orientación, ajuste, fondo, marco, borde, resolución, calidad y B/N) a todas las demás? El encuadre y el nombre de cada una no cambian.'))return;
