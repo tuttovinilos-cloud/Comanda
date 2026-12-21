@@ -136,6 +136,13 @@ body.dragging::after{content:"Suelta las imágenes para añadirlas";position:fix
 .savebox{background:#fff;width:100%;max-width:480px;border-radius:18px 18px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));display:grid;gap:8px;box-shadow:0 -10px 30px #0003}
 .savebox .ok-icon{width:44px;height:44px;border-radius:50%;background:var(--good);color:#fff;display:grid;place-items:center;font-size:22px;font-weight:900;margin:0 auto 4px}
 .savebox{max-height:92vh;max-height:92svh;overflow:auto}
+.eachbox{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:4px}
+.savebox .eachtitle{display:block;font:800 13px Montserrat,Arial,sans-serif!important;text-align:left!important;margin-bottom:4px}
+.eachrow{display:flex;align-items:center;gap:9px;padding:7px 0;border-top:1px solid var(--line)}.eachrow:first-child{border-top:0}
+.eachrow img{width:40px;height:40px;object-fit:cover;border-radius:6px;flex:none;background:#e8ebf5}
+.eachrow .t{flex:1;min-width:0;font-size:12.5px;text-align:left;line-height:1.35}.eachrow .t small{display:block;color:var(--muted);font-size:11px;margin:0;text-align:left}
+.savebox .eachrow button{min-height:38px;padding:0 14px;font-size:13px;display:inline-flex;align-items:center;flex:none}
+.eachrow.sent button{background:#ecf9f0!important;border-color:#bfe5cb!important;color:#166534!important}
 .listbox{border:1px solid var(--line);border-radius:12px;background:#f8f9ff;padding:10px;margin-top:4px}
 .listhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.listhead b{font:800 13px Montserrat,Arial,sans-serif!important;text-align:left!important}
 .savebox .listhead button{min-height:34px;font-size:13px;display:inline-flex}
@@ -144,6 +151,7 @@ body.dragging::after{content:"Suelta las imágenes para añadirlas";position:fix
 .savebox button{min-height:54px;font-size:15px;display:grid;place-content:center;gap:1px}.savebox button small{font-weight:500;font-size:11.5px;opacity:.85;color:inherit;margin:0}
 .framed{background:#fff5da;color:#78350f;border-bottom:1px solid #f6dc9b;padding:10px 16px;font-size:13px;text-align:center}
 @media(min-width:701px){.savesheet{align-items:center}.savebox{border-radius:18px}}
+@media(pointer:coarse){input[type=text],input[type=number],select,textarea{font-size:16px!important}}
 @media(max-width:1100px){main{grid-template-columns:250px minmax(0,1fr)}.settings{grid-column:1/-1;position:static!important;max-height:none!important}}
 @media(max-width:700px){
  .settings .row:has(#dpi){flex-direction:column;gap:0}
@@ -212,7 +220,6 @@ body.dragging::after{content:"Suelta las imágenes para añadirlas";position:fix
       <button id="center" type="button" title="Centrar (doble clic)" aria-label="Centrar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg><span class="tl">Centrar</span></button>
       <button id="bw" type="button" aria-pressed="false" title="Blanco y negro (B)" aria-label="Blanco y negro"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg><span class="tl">B/N</span></button>
       <button id="guides" type="button" aria-pressed="false" title="Guías de tercios (G)" aria-label="Guías"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16"/></svg><span class="tl">Guías</span></button>
-      <button id="reset" type="button" title="Restablecer encuadre" aria-label="Restablecer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg><span class="tl">Restablecer</span></button>
       <div class="zoombox"><button id="zoomOut" type="button" aria-label="Alejar">−</button><input id="zoom" type="range" min="100" max="300" value="100" aria-label="Zoom"><button id="zoomIn" type="button" aria-label="Acercar">+</button><span id="zoomLabel">100%</span></div>
     </div>
     <p class="hint">Arrastra para encuadrar · pellizca o usa la rueda para hacer zoom · doble clic para centrar. El marco es solo una referencia visual y no se imprime.</p>
@@ -272,11 +279,13 @@ body.dragging::after{content:"Suelta las imágenes para añadirlas";position:fix
   <button id="svJpg" class="primary" type="button"></button>
   <button id="svPdf" type="button"></button>
   <button id="svZip" type="button"></button>
+  <div id="svEachBox" class="eachbox" hidden><b class="eachtitle">O envíalas una por una, cada foto con su nombre</b><div id="svEach"></div></div>
   <div class="listbox"><div class="listhead"><b>Lista del pedido</b><button id="svCopy" class="small" type="button">Copiar lista</button></div><pre id="svList"></pre></div>
   <button id="svClose" class="ghost" type="button">Cerrar</button>
   <p id="svHint" class="hint" style="text-align:center"></p>
 </div></div>
 <script>
+(function(){if(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){const m=document.querySelector('meta[name=viewport]');if(m)m.content='width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover'}})();
 const $=id=>document.getElementById(id);
 const SIZES={A1:[59.4,84.1],A2:[42,59.4],A3:[29.7,42]};
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -394,7 +403,7 @@ function render(){
   raf=0;
   const v=cur(),o=O(v),has=!!v?.img,stretch=o.mode==='stretch';
   $('sheet').hidden=!has;$('empty').hidden=has;
-  for(const id of['download','rotate','center','reset','name','bw'])$(id).disabled=!has||busy;
+  for(const id of['download','rotate','center','name','bw'])$(id).disabled=!has||busy;
   for(const id of['zoom','zoomIn','zoomOut'])$(id).disabled=!has||busy||stretch;
   $('prev').disabled=$('next').disabled=items.length<2||busy;
   $('applyAll').disabled=items.length<2||busy;
@@ -583,6 +592,29 @@ function buildList(images){
   const n=images.length;
   return`Pedido Tuttovinilos · ${date} · ${n} ${n===1?'imagen':'imágenes'}\n\n${lines.join('\n')}\n\nTotal: ${Object.entries(count).map(([k,c])=>`${k} ×${c}`).join(' · ')}`;
 }
+function caption(x,i,n){
+  const o=O(x.v),L=x.L,fmt=o.format==='custom'?`${nf(L.w)}×${nf(L.h)} cm`:o.format,nm=((x.v.name||'').trim()||x.v.base),extra=[];
+  if(+o.border>0)extra.push(`borde ${nf(+o.border)} cm ${(BC_NAME[o.bcolor]||'personalizado').toLowerCase()}`);
+  if(o.bw)extra.push('blanco y negro');
+  return`${n>1?`${i+1}/${n} · `:''}${fmt} · ${nm}${extra.length?` (${extra.join(', ')})`:''}`;
+}
+function buildEach(images){
+  const box=$('svEach');box.replaceChildren();
+  images.forEach((x,i)=>{
+    const cap=caption(x,i,images.length),row=document.createElement('div');row.className='eachrow';
+    const im=document.createElement('img');im.alt='';im.src=x.v.rowImg?.src||BLANK;
+    const t=document.createElement('div');t.className='t';t.textContent=cap;const sm=document.createElement('small');sm.textContent=x.file.name;t.append(sm);
+    const b=document.createElement('button');b.type='button';b.textContent='Enviar';if(i===0)b.className='wa';
+    b.onclick=async()=>{
+      const files=[x.file],data=canShareData({files,text:cap})?{files,text:cap}:{files};
+      if(canShareData(data)){try{await navigator.share(data)}catch(e){if(e.name==='AbortError')return}}
+      else download(x.file,x.file.name);
+      row.classList.add('sent');b.textContent='✓ Enviada';b.classList.remove('wa');
+      const next=row.nextElementSibling?.querySelector('button');if(next&&!next.closest('.sent'))next.className='wa';
+    };
+    row.append(im,t,b);box.append(row);
+  });
+}
 function openSheet(images,mode){
   pending={images,mode,list:buildList(images)};
   $('svList').textContent=pending.list;$('svCopy').textContent='Copiar lista';
@@ -593,8 +625,9 @@ function openSheet(images,mode){
   $('svPdf').innerHTML=`${verb} en un PDF<small>Un archivo, cada página a su tamaño real · sin pérdida</small>`;
   $('svZip').innerHTML=`${verb} en un ZIP<small>Los JPG con sus nombres · sin pérdida</small>`;
   $('svZip').hidden=n<2;
+  $('svEachBox').hidden=!(send&&n>1);if(send&&n>1)buildEach(images);
   $('svJpg').className=send?'wa':'primary';
-  $('svHint').textContent=send?'En el menú elige WhatsApp y el contacto. Las fotos sueltas son lo más cómodo; el PDF o el ZIP llegan como documento, con la calidad y los nombres intactos. La lista se intenta enviar junto a los archivos; si no aparece en el chat, toca «Copiar lista» y pégala.'
+  $('svHint').textContent=send?'En el menú elige WhatsApp y el contacto. Las fotos sueltas son lo más cómodo; el PDF o el ZIP llegan como documento, con la calidad y los nombres intactos. Si quieres que cada foto lleve su nombre como pie, usa «una por una». La lista se intenta enviar junto a los archivos; si no aparece, toca «Copiar lista».'
     :COARSE?'Las fotos van a la app Fotos (el iPhone les cambia el nombre). El PDF y el ZIP se guardan en Archivos con sus nombres.':'';
   $('saveSheet').hidden=false;
 }
@@ -602,7 +635,8 @@ async function deliver(files){
   if(!pending)return;
   const wantShare=pending.mode==='send'||COARSE;
   if(wantShare&&canShare(files)){
-    const data=pending.mode==='send'&&canShareData({files,text:pending.list})?{files,text:pending.list}:{files};
+    const text=pending.mode!=='send'?null:pending.images.length===1?caption(pending.images[0],0,1):pending.list;
+    const data=text&&canShareData({files,text})?{files,text}:{files};
     try{await navigator.share(data);closeSheet();return}
     catch(e){if(e.name==='AbortError')return}
   }
@@ -717,7 +751,6 @@ $('zoomIn').onclick=()=>setZoom((cur()?.zoom||1)*1.15);
 $('zoomOut').onclick=()=>setZoom((cur()?.zoom||1)/1.15);
 $('rotate').onclick=rotate;
 $('center').onclick=()=>{const v=cur();if(v?.img){v.dx=v.dy=0;refresh()}};
-$('reset').onclick=()=>{const v=cur();if(v?.img){v.dx=v.dy=v.angle=0;v.zoom=1;refresh();updateBadges()}};
 $('guides').onclick=()=>{guides=!guides;savePrefs();syncUI();refresh()};
 $('name').addEventListener('input',e=>{const v=cur();if(v){v.name=e.target.value;refresh()}});
 $('prev').onclick=()=>items.length&&select((active-1+items.length)%items.length);
