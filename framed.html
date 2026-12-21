@@ -395,7 +395,11 @@ function gradeOf(eff,t){return eff>=t.enh?'enh':eff>=t.perf?'perf':eff>=t.good?'
 function suggestDpi(L){const max=Math.floor(Math.sqrt(MAX_PX/((L.w/2.54)*(L.h/2.54))));return[300,200,150].find(d=>d<=max)||max}
 function fmtLabel(o){return o.format==='custom'?`${nf(+o.cmw)}×${nf(+o.cmh)} cm`:o.format}
 function prefix(v,L){return O(v).format==='custom'?`${String(nf(L.w)).replace(',','.')}x${String(nf(L.h)).replace(',','.')}cm`:O(v).format}
-function fileName(v,L){const raw=((v.name||'').trim()||v.base).replace(/[\\/:*?"<>|]/g,'-').replace(/^(A[123]|[\d.]+x[\d.]+cm)\s+/i,'');return prefix(v,L)+' '+raw+(O(v).bw?' BN':'')+'.jpg'}
+function baseName(v){return((v.name||'').trim()||v.base).replace(/[\\/:*?"<>|]/g,'-').replace(/^(A[123]|[\d.]+x[\d.]+cm)\s+/i,'').trim()}
+function nameKey(v){try{const L=layout(v);return(prefix(v,L)+' '+baseName(v)+(O(v).bw?' BN':'')).toLowerCase()}catch{return null}}
+/* Si varias imágenes acabarían con el mismo nombre, la 2.ª lleva « 2», la 3.ª « 3»… (en el orden de la lista) */
+function dupNumber(v){const k=nameKey(v);let c=0;for(const it of items){if(!it.img||it.error)continue;if(nameKey(it)===k)c++;if(it===v)return c}return 1}
+function fileName(v,L){const n=dupNumber(v);return prefix(v,L)+' '+baseName(v)+(n>1?' '+n:'')+(O(v).bw?' BN':'')+'.jpg'}
 
 /* ---------- Vista previa ---------- */
 function refresh(){if(!raf)raf=requestAnimationFrame(render)}
@@ -632,23 +636,24 @@ function openSheet(images,mode){
   const n=images.length,send=mode==='send',total=images.reduce((s,x)=>s+x.file.size,0),verb=send?'Enviar':COARSE?'Guardar':'Descargar';
   $('svTitle').textContent=send?`Listo para enviar · ${n} ${n===1?'imagen':'imágenes'}`:n===1?'Imagen lista':`${n} imágenes listas`;
   $('svInfo').textContent=`${mb(total)} en total`;
-  $('svJpg').innerHTML=`${verb} ${n===1?'la foto':`las ${n} fotos`}<small>${n===1?'JPG':'JPG sueltos'}${send?' · WhatsApp puede comprimirlas':COARSE?' · van a la app Fotos':''}</small>`;
-  $('svPdf').innerHTML=`${verb} en un PDF<small>Un archivo, cada página a su tamaño real · sin pérdida</small>`;
-  $('svZip').innerHTML=`${verb} en un ZIP<small>Los JPG con sus nombres · sin pérdida</small>`;
-  $('svZip').hidden=n<2;
-  const steps=send&&n>1;
-  $('svEachBox').hidden=!steps;$('svAll').hidden=!steps;$('svJpg').disabled=false;
-  $('svJpg').className=send?'wa':'primary';
-  if(steps){buildEach(images);updateSteps()}
-  $('svHint').textContent=send?(n>1?'Toca el botón verde una vez por foto: en el menú elige WhatsApp y el contacto, y vuelve aquí para la siguiente. Así cada foto llega seguida de su nombre. El PDF o el ZIP llegan como documento, con calidad completa; para esos, toca «Copiar lista» y pégala en el chat.':'En el menú elige WhatsApp y el contacto. La foto se envía con su nombre.')
-    :COARSE?'Las fotos van a la app Fotos (el iPhone les cambia el nombre). El PDF y el ZIP se guardan en Archivos con sus nombres.':'';
+  // Entrega siempre en ZIP (con la lista del pedido dentro). Una sola imagen descargada suelta sigue siendo JPG.
+  const single=n===1&&!send;
+  $('svJpg').hidden=!single;$('svJpg').className='primary';$('svJpg').disabled=false;
+  $('svJpg').innerHTML=`${verb} la foto<small>JPG${COARSE?' · va a la app Fotos':''}</small>`;
+  $('svPdf').hidden=true;$('svAll').hidden=true;$('svEachBox').hidden=true;
+  $('svZip').hidden=single;$('svZip').className=send?'wa':'primary';
+  $('svZip').innerHTML=send?`Enviar ZIP por WhatsApp<small>${n} ${n===1?'imagen':'imágenes'} + la lista del pedido · sin pérdida de calidad</small>`
+    :`${COARSE?'Guardar ZIP en Archivos':'Descargar ZIP'}<small>${n} ${n===1?'imagen':'imágenes'} + la lista del pedido</small>`;
+  $('svTitle').textContent=send?`Listo para enviar · ${n} ${n===1?'imagen':'imágenes'}`:single?'Imagen lista':`ZIP listo · ${n} imágenes`;
+  $('svHint').textContent=send?'En el menú elige WhatsApp y el contacto. El ZIP llega como documento, con la calidad y los nombres intactos, y lleva dentro la lista del pedido. Si quieres la lista también en el chat, toca «Copiar lista» y pégala.'
+    :single?'':'El ZIP lleva los JPG con sus nombres y un archivo «Lista del pedido.txt».';
   $('saveSheet').hidden=false;
 }
 async function deliver(files){
   if(!pending)return;
   const wantShare=pending.mode==='send'||COARSE;
   if(wantShare&&canShare(files)){
-    const text=pending.mode!=='send'?null:pending.images.length===1?caption(pending.images[0],0,1):pending.list;
+    const text=pending.mode!=='send'?null:pending.list;
     const data=text&&canShareData({files,text})?{files,text}:{files};
     try{await navigator.share(data);closeSheet();return}
     catch(e){if(e.name==='AbortError')return}
