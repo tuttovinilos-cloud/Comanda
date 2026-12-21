@@ -277,9 +277,10 @@ body.dragging::after{content:"Suelta las imágenes para añadirlas";position:fix
 <div id="saveSheet" class="savesheet" hidden><div class="savebox" role="dialog" aria-modal="true" aria-labelledby="svTitle">
   <span class="ok-icon">✓</span><b id="svTitle"></b><small id="svInfo"></small>
   <button id="svJpg" class="primary" type="button"></button>
+  <button id="svAll" class="ghost small" type="button" hidden>Enviar todas juntas (sin nombre en cada una)</button>
   <button id="svPdf" type="button"></button>
   <button id="svZip" type="button"></button>
-  <div id="svEachBox" class="eachbox" hidden><b class="eachtitle">O envíalas una por una, cada foto con su nombre</b><div id="svEach"></div></div>
+  <div id="svEachBox" class="eachbox" hidden><b class="eachtitle">Progreso del envío</b><div id="svEach"></div></div>
   <div class="listbox"><div class="listhead"><b>Lista del pedido</b><button id="svCopy" class="small" type="button">Copiar lista</button></div><pre id="svList"></pre></div>
   <button id="svClose" class="ghost" type="button">Cerrar</button>
   <p id="svHint" class="hint" style="text-align:center"></p>
@@ -598,25 +599,35 @@ function caption(x,i,n){
   if(o.bw)extra.push('blanco y negro');
   return`${n>1?`${i+1}/${n} · `:''}${fmt} · ${nm}${extra.length?` (${extra.join(', ')})`:''}`;
 }
+/* Envío paso a paso: una foto + su nombre por cada toque, para que en el chat queden en orden
+   (WhatsApp, si recibe varias fotos y un texto juntos, pone el texto al final). */
+async function sendOne(i){
+  if(!pending)return;const x=pending.images[i],cap=caption(x,i,pending.images.length),files=[x.file];
+  const data=canShareData({files,text:cap})?{files,text:cap}:{files};
+  if(canShareData(data)){try{await navigator.share(data)}catch(e){if(e.name==='AbortError')return;notify('No se pudo abrir el menú de compartir.','err');return}}
+  else download(x.file,x.file.name);
+  pending.sent.add(i);updateSteps();
+}
+function updateSteps(){
+  if(!pending)return;const n=pending.images.length,next=[...Array(n).keys()].find(i=>!pending.sent.has(i));
+  [...$('svEach').children].forEach((row,i)=>{const b=row.querySelector('button'),done=pending.sent.has(i);
+    row.classList.toggle('sent',done);b.textContent=done?'✓ Enviada':'Enviar';b.className=i===next?'wa':''});
+  const btn=$('svJpg');
+  if(next===undefined){btn.innerHTML='✓ Todas enviadas<small>Ya puedes cerrar esta ventana</small>';btn.className='';btn.disabled=true}
+  else{btn.disabled=false;btn.className='wa';btn.innerHTML=`Enviar ${next+1} de ${n}<small>${caption(pending.images[next],next,n).replace(/^\d+\/\d+ · /,'')}</small>`}
+}
 function buildEach(images){
   const box=$('svEach');box.replaceChildren();
   images.forEach((x,i)=>{
-    const cap=caption(x,i,images.length),row=document.createElement('div');row.className='eachrow';
+    const row=document.createElement('div');row.className='eachrow';
     const im=document.createElement('img');im.alt='';im.src=x.v.rowImg?.src||BLANK;
-    const t=document.createElement('div');t.className='t';t.textContent=cap;const sm=document.createElement('small');sm.textContent=x.file.name;t.append(sm);
-    const b=document.createElement('button');b.type='button';b.textContent='Enviar';if(i===0)b.className='wa';
-    b.onclick=async()=>{
-      const files=[x.file],data=canShareData({files,text:cap})?{files,text:cap}:{files};
-      if(canShareData(data)){try{await navigator.share(data)}catch(e){if(e.name==='AbortError')return}}
-      else download(x.file,x.file.name);
-      row.classList.add('sent');b.textContent='✓ Enviada';b.classList.remove('wa');
-      const next=row.nextElementSibling?.querySelector('button');if(next&&!next.closest('.sent'))next.className='wa';
-    };
+    const t=document.createElement('div');t.className='t';t.textContent=caption(x,i,images.length);const sm=document.createElement('small');sm.textContent=x.file.name;t.append(sm);
+    const b=document.createElement('button');b.type='button';b.textContent='Enviar';b.onclick=()=>sendOne(i);
     row.append(im,t,b);box.append(row);
   });
 }
 function openSheet(images,mode){
-  pending={images,mode,list:buildList(images)};
+  pending={images,mode,list:buildList(images),sent:new Set()};
   $('svList').textContent=pending.list;$('svCopy').textContent='Copiar lista';
   const n=images.length,send=mode==='send',total=images.reduce((s,x)=>s+x.file.size,0),verb=send?'Enviar':COARSE?'Guardar':'Descargar';
   $('svTitle').textContent=send?`Listo para enviar · ${n} ${n===1?'imagen':'imágenes'}`:n===1?'Imagen lista':`${n} imágenes listas`;
@@ -625,9 +636,11 @@ function openSheet(images,mode){
   $('svPdf').innerHTML=`${verb} en un PDF<small>Un archivo, cada página a su tamaño real · sin pérdida</small>`;
   $('svZip').innerHTML=`${verb} en un ZIP<small>Los JPG con sus nombres · sin pérdida</small>`;
   $('svZip').hidden=n<2;
-  $('svEachBox').hidden=!(send&&n>1);if(send&&n>1)buildEach(images);
+  const steps=send&&n>1;
+  $('svEachBox').hidden=!steps;$('svAll').hidden=!steps;$('svJpg').disabled=false;
   $('svJpg').className=send?'wa':'primary';
-  $('svHint').textContent=send?'En el menú elige WhatsApp y el contacto. Las fotos sueltas son lo más cómodo; el PDF o el ZIP llegan como documento, con la calidad y los nombres intactos. Si quieres que cada foto lleve su nombre como pie, usa «una por una». La lista se intenta enviar junto a los archivos; si no aparece, toca «Copiar lista».'
+  if(steps){buildEach(images);updateSteps()}
+  $('svHint').textContent=send?(n>1?'Toca el botón verde una vez por foto: en el menú elige WhatsApp y el contacto, y vuelve aquí para la siguiente. Así cada foto llega seguida de su nombre. El PDF o el ZIP llegan como documento, con calidad completa; para esos, toca «Copiar lista» y pégala en el chat.':'En el menú elige WhatsApp y el contacto. La foto se envía con su nombre.')
     :COARSE?'Las fotos van a la app Fotos (el iPhone les cambia el nombre). El PDF y el ZIP se guardan en Archivos con sus nombres.':'';
   $('saveSheet').hidden=false;
 }
@@ -644,7 +657,8 @@ async function deliver(files){
   for(const[i,f]of files.entries()){download(f,f.name);if(i<files.length-1)await sleep(450)}
 }
 function closeSheet(){pending=null;$('saveSheet').hidden=true}
-$('svJpg').onclick=()=>pending&&deliver(pending.images.map(x=>x.file));
+$('svJpg').onclick=()=>{if(!pending)return;if(pending.mode==='send'&&pending.images.length>1){const n=pending.images.findIndex((_,i)=>!pending.sent.has(i));if(n>=0)sendOne(n)}else deliver(pending.images.map(x=>x.file))};
+$('svAll').onclick=()=>pending&&deliver(pending.images.map(x=>x.file));
 $('svPdf').onclick=()=>{if(!pending)return;const im=pending.images,name=im.length===1?im[0].file.name.replace(/\.jpg$/i,'.pdf'):`Tuttovinilos prints ${stamp()}.pdf`;deliver([new File([makePdf(im)],name,{type:'application/pdf'})])};
 $('svZip').onclick=()=>{if(!pending)return;const zip=makeZip([...pending.images.map(x=>({name:x.file.name,data:x.data})),{name:'Lista del pedido.txt',data:new TextEncoder().encode(pending.list.replace(/\n/g,'\r\n'))}]);deliver([new File([zip],`Tuttovinilos prints ${stamp()}.zip`,{type:'application/zip'})])};
 $('svClose').onclick=closeSheet;
