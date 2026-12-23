@@ -3183,13 +3183,33 @@ function sincronizarCampoItem(origen){
 function iniciarResponsiveCotizador(){
   const header = document.querySelector(".header");
   const barra = document.querySelector("nav.fixed");
+  const menu = document.getElementById("authMenu");
   let frame = 0;
   let anchoAnterior = 0;
   const medir = () => {
     frame = 0;
     const root = document.documentElement;
     if(header) root.style.setProperty("--cotizador-header-height", `${Math.ceil(header.getBoundingClientRect().height)}px`);
-    if(barra) root.style.setProperty("--cotizador-bottom-height", `${Math.ceil(barra.getBoundingClientRect().height)}px`);
+    // El menú global es fijo en móvil. Su altura incluye el área segura inferior.
+    const movil = root.classList.contains("comanda-mobile-ui");
+    if(movil){
+      const menuFijo = menu && getComputedStyle(menu).position === "fixed" && menu.offsetHeight > 0;
+      const altoMenu = menuFijo ? menu.offsetHeight : 0;
+      let desplazamiento = altoMenu;
+      const vv = window.visualViewport;
+      if(vv && root.classList.contains("comanda-keyboard-open") && Math.abs(vv.scale - 1) < 0.05){
+        const zoom = parseFloat(getComputedStyle(root).zoom) || 1;
+        const limiteInferior = menuFijo ? menu.getBoundingClientRect().bottom : window.innerHeight;
+        const oculto = Math.max(0,(limiteInferior - vv.offsetTop - vv.height) / zoom);
+        desplazamiento = Math.max(altoMenu,Math.ceil(oculto));
+      }
+      root.style.setProperty("--cotizador-menu-height", `${altoMenu}px`);
+      root.style.setProperty("--cotizador-actions-offset", `${desplazamiento}px`);
+    }else{
+      root.style.removeProperty("--cotizador-menu-height");
+      root.style.removeProperty("--cotizador-actions-offset");
+    }
+    if(barra) root.style.setProperty("--cotizador-bottom-height", `${movil ? barra.offsetHeight : Math.ceil(barra.getBoundingClientRect().height)}px`);
     const ancho = root.clientWidth;
     if(ancho !== anchoAnterior){
       anchoAnterior = ancho;
@@ -3203,11 +3223,18 @@ function iniciarResponsiveCotizador(){
     const observer = new ResizeObserver(programar);
     if(header) observer.observe(header);
     if(barra) observer.observe(barra);
+    if(menu) observer.observe(menu);
   }else if(header && typeof MutationObserver !== "undefined"){
     new MutationObserver(programar).observe(header,{attributes:true,childList:true,subtree:true});
   }
   window.addEventListener("resize",programar,{passive:true});
-  if(window.visualViewport) window.visualViewport.addEventListener("resize",programar,{passive:true});
+  if(window.visualViewport){
+    window.visualViewport.addEventListener("resize",programar,{passive:true});
+    window.visualViewport.addEventListener("scroll",programar,{passive:true});
+  }
+  if(typeof MutationObserver !== "undefined"){
+    new MutationObserver(programar).observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
+  }
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(programar);
   programar();
 }
