@@ -1140,7 +1140,7 @@ async function cargarPedidos(resetPage = true, { inicio = false } = {}) {
   if (!(await permiso) || !validarSupabase()) return;
 
   const [{ data, error }] = await Promise.all([
-    db().from("pedidos").select("*").order("id", { ascending: false }),
+    window.cargarTodasLasFilas("pedidos"),
     inicio ? cargarCatalogosIniciales() : null
   ]);
 
@@ -1157,10 +1157,7 @@ async function cargarPedidos(resetPage = true, { inicio = false } = {}) {
   const conciliacion = await conciliarSaldosFavorCuentaIndex();
 
   if(numeroSeguro(conciliacion?.monto_aplicado || 0) > 0.009){
-    const refresco = await db()
-      .from("pedidos")
-      .select("*")
-      .order("id", { ascending: false });
+    const refresco = await window.cargarTodasLasFilas("pedidos");
 
     if(!refresco.error && Array.isArray(refresco.data)){
       pedidosDB = refresco.data;

@@ -1,5 +1,35 @@
 // Supabase connection (frontend-safe publishable key)
 // Exposes window.supabaseClient and window.db for the rest of the app.
+
+// Supabase limita las filas de cada respuesta (1000 por defecto). Esta función pide
+// la tabla por bloques, de id mayor a menor, hasta traerla completa.
+// Avanzar por id evita repetir o saltar filas si alguien crea un pedido durante la carga.
+// Devuelve { data, error } igual que una consulta normal; si un bloque falla, no entrega
+// una lista incompleta.
+window.cargarTodasLasFilas = async function (tabla, columnas = "*") {
+  const filas = [];
+  let total = null;
+  let ultimoId = null;
+
+  while (total === null || filas.length < total) {
+    let consulta = window.supabaseClient
+      .from(tabla)
+      .select(columnas, total === null ? { count: "exact" } : undefined)
+      .order("id", { ascending: false });
+    if (ultimoId !== null) consulta = consulta.lt("id", ultimoId);
+
+    const { data, error, count } = await consulta;
+    if (error) return { data: null, error };
+    if (total === null) total = count ?? Infinity;
+    if (!data || !data.length) break;
+
+    for (const fila of data) filas.push(fila);
+    ultimoId = data[data.length - 1].id;
+  }
+
+  return { data: filas, error: null };
+};
+
 (async function initSupabaseClient() {
   const SUPABASE_URL = "https://ujfdsabypflseijatxba.supabase.co";
   const SUPABASE_KEY = "sb_publishable_CiZo8xFKkaT7mdRrQUYxuQ_48F6Vx3w";
