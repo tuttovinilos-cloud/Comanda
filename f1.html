@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>F1 de láminas</title>
-<meta name="claude:search" content="Panel para diseñar autos de carreras de láminas de MDF y cortarlos en láser. Se elige entre cinco autos de color distinto, se cambian grosor, separación, largo, ancho y alto con candado de proporción, se ve el despiece en 3D y se descargan las piezas numeradas en DXF y SVG. También: maqueta por costillas, corte láser paramétrico.">
+<meta name="claude:search" content="Panel para diseñar autos de carreras de láminas de MDF y cortarlos en láser. Se elige entre once autos de color distinto y una base sencilla, un cuadro de pared o uno de mesa, se cambian grosor, separación, largo, ancho y alto con candado de proporción, se ve el despiece en 3D y se descargan las piezas numeradas en DXF y SVG. También: maqueta por costillas, corte láser paramétrico.">
 <style>
 :root{color-scheme:light;--c1:#c4201d;--ink:#2b2420;--soft:#75685e;--line:#d9ccbb;--bg:#efe6d8;--card:#fbf7f0;--ran:#e0561b;--esp:#0f8f8a}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
@@ -14,6 +14,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
 #res button{pointer-events:auto}
 .mini{border:1px solid var(--line);background:#fffc;border-radius:10px;min-height:40px;padding:0 12px;font-size:14px}
 .mini[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+#res.par>div:first-child{max-width:112px}
 #sep{position:absolute;left:12px;right:12px;bottom:10px;display:flex;gap:10px;align-items:center;background:#fffd;border-radius:14px;padding:4px 6px 4px 14px;font-size:14px}
 #sep input{flex:1;min-width:0;height:36px;accent-color:var(--ink)}
 #toque{position:absolute;left:14px;bottom:64px;font-size:14px;background:var(--ink);color:#fff;border:0;border-radius:10px;min-height:40px;padding:0 12px}
@@ -24,11 +25,11 @@ nav button[aria-selected=true]{color:var(--ink);border-color:var(--c1)}
 main{padding:18px 16px 60px;max-width:760px;margin:auto}
 h2{font-size:18px;margin:26px 0 10px;letter-spacing:-.01em}h2:first-child{margin-top:0}
 p{margin:6px 0 10px}.s{color:var(--soft);font-size:14px}
-#autos{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+#autos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 #autos button{border:2px solid var(--line);background:var(--card);border-radius:14px;padding:5px 3px 8px;font-size:12.5px;font-weight:600;line-height:1.15;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;text-align:center}
 #autos button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
-#autos i{display:grid;height:52px;border-radius:9px;overflow:hidden;margin-bottom:6px;grid-template-rows:5fr 2fr 2fr 2fr}
-#autos i b{display:block}
+#autos i{display:flex;flex-direction:column;height:40px;border-radius:9px;overflow:hidden;margin-bottom:6px}
+#autos i b{flex:2}#autos i b:first-child{flex:4}
 .pint{display:grid;grid-template-columns:44px 1fr;gap:12px;padding:9px 0;border-top:1px solid var(--line);align-items:center}
 .pint input{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;padding:2px;background:#fff}
 .pint b{display:block;font-size:15px}.pint span{font-size:14px;color:var(--soft)}
@@ -55,18 +56,20 @@ dialog{border:0;border-radius:18px;padding:0;width:min(94vw,640px);background:va
 .lam{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin:10px 0}.lam svg{width:100%;display:block;background:#e6d3b3;border-radius:6px}.lam .fila{margin-top:8px}.lam b{display:block;margin-bottom:6px}
 textarea{width:100%;height:120px;font:12px/1.3 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:10px;padding:8px;background:#fff;color:var(--ink)}
 ol{padding-left:22px}li{margin:7px 0}
-.chk{display:flex;gap:10px;align-items:center;min-height:44px}.chk input{width:22px;height:22px;accent-color:var(--c1)}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px}.chk input[type=color]{width:44px;height:44px;padding:2px;border:1px solid var(--line);border-radius:10px;background:#fff}.chk input[type=checkbox]{width:22px;height:22px;accent-color:var(--c1)}
 [hidden]{display:none!important}
 @media(min-width:900px){body{display:grid;grid-template-columns:1fr 460px;grid-template-rows:auto 1fr}#vista{grid-row:1/3;height:100vh;border-right:1px solid var(--line)}nav{top:0;grid-column:2;height:52px}main{grid-column:2;width:100%}}
 </style></head><body>
 <div id="vista"><canvas id="gl" aria-label="Auto en 3D. Arrastra para girar, pellizca para acercar."></canvas>
-<div id="res"><div><h1>F1 de láminas</h1><p id="rs"></p></div><button class="mini" id="enc" aria-pressed="true">Encastres</button></div>
+<div id="res"><div><h1>F1 de láminas</h1><p id="rs"></p></div><div style="display:grid;gap:6px"><button class="mini" id="enc" aria-pressed="true">Encastres</button><button class="mini" id="pos" hidden>Acostar</button></div></div>
 <button id="toque" hidden></button>
 <div id="sep"><label for="ex">Separar</label><input id="ex" type="range" min="0" max="1" step="0.01" value="0"><button class="mini" id="vr">Centrar</button></div></div>
 <nav role="tablist"><button role="tab" data-t="auto" aria-selected="true">Auto</button><button role="tab" data-t="piezas" aria-selected="false">Piezas</button><button role="tab" data-t="cortar" aria-selected="false">Cortar</button></nav>
 <main>
 <section id="t-auto">
 <h2>Color y forma</h2><div id="autos"></div><p class="s">Cada color tiene su propio morro, alerones y pontones.</p>
+<h2>Base</h2><div class="fila" id="bas"></div><p class="s" id="bast"></p>
+<div id="fon" class="fila" hidden><label class="chk"><input type="color" aria-label="Centro del fondo">Centro del fondo</label><label class="chk"><input type="color" aria-label="Borde del fondo">Borde</label></div>
 <div id="avisos" role="status"></div>
 <h2>Lámina de MDF</h2><div id="cL"></div>
 <h2>Tamaño del auto</h2>
@@ -83,7 +86,8 @@ ol{padding-left:22px}li{margin:7px 0}
 <div class="fila" id="pein"></div><p class="s" id="peint"></p><div class="fila" id="peid"></div>
 <h2>2. Tu láser</h2><div id="cC"></div>
 <label class="chk"><input type="checkbox" id="pc">Una lámina por pintura</label>
-<h2 id="lt">3. Láminas para cortar</h2><p class="s">Rojo: corte de afuera. Azul: ranuras y huecos, se cortan primero. Gris: grabado. Cada uno va en su propia capa.</p>
+<label class="chk" id="difc" hidden><input type="checkbox" id="dif"><span>Grabar el difuminado en el fondo B2<br><small class="s">Puntos que crecen hacia el borde, en la capa DIFUMINADO. Déjalo apagado si vas a pintarlo.</small></span></label>
+<h2 id="lt">3. Láminas para cortar</h2><p class="s">Rojo: corte de afuera. Azul: ranuras y huecos, se cortan primero. Gris: grabado. Cada uno va en su propia capa. El marco B3 se corta al final: dentro de su ventana van otras piezas.</p>
 <p>Curvas del DXF</p><div class="fila" id="dxt"><button class="bot">Arcos sueltos</button><button class="bot">Contorno unido</button></div><p class="s">Con <b>arcos sueltos</b>, las curvas deberían verse curvas en casi cualquier programa; luego une las líneas si te lo pide. <b>Contorno unido</b> ya viene cerrado, pero algunos programas lo muestran con rectas.</p>
 <div id="lams"></div><div class="fila"><button class="bot pri" id="zip">Descargar todo (.zip)</button></div>
 <div id="cae" hidden><p><b id="caen"></b><br><span class="s">Si no se descargó, copia este texto en un archivo nuevo con ese mismo nombre.</span></p><textarea id="caet" readonly></textarea><div class="fila"><button class="bot" id="copi">Copiar texto</button><button class="bot" id="comp" hidden>Compartir archivo</button></div></div>
@@ -252,6 +256,8 @@ const F={"0":["0,0 .6,0 .6,1 0,1 0,0"],"1":[".1,.75 .35,1 .35,0"],"2":["0,1 .6,1
 function letters(s,h,c,m){const w=(s.length*.6+(s.length-1)*.25)*h,o=[];[...s].forEach((ch,i)=>{for(const t of F[ch]||[])o.push(t.split(" ").map(p=>{const [x,y]=p.split(",").map(Number);const X=-w/2+(i*.85+x)*h,Y=(y-.5)*h;return [c[0]+(m?-X:X),c[1]+Y]}))});return o}
 
 // ===== El auto =====
+// Pintura de cada pieza en cada versión (índice de la lista de pinturas). 6 a 9 son de la base: placa, fondo, marco y MDF natural.
+const ZM=[{"centro":0,"morro":1,"cola":3,"espina":3,"piso":3,"halo":2,"ala_delantera":3,"flap_delantero":2,"ala_trasera":1,"flap_trasero":1,"viga_trasera":3,"placa_delantera":0,"placa_trasera":0,"aleta":2,"disco":3,"tapa":2},{"centro":0,"morro":1,"cola":0,"espina":3,"piso":3,"halo":2,"ala_delantera":0,"flap_delantero":2,"ala_trasera":0,"flap_trasero":1,"viga_trasera":3,"placa_delantera":0,"placa_trasera":1,"aleta":2,"disco":3,"tapa":2},{"centro":0,"morro":0,"cola":0,"espina":4,"piso":4,"halo":3,"ala_delantera":0,"flap_delantero":2,"ala_trasera":0,"flap_trasero":2,"viga_trasera":4,"placa_delantera":0,"placa_trasera":1,"aleta":3,"disco":4,"tapa":1},{"centro":0,"morro":1,"cola":3,"espina":3,"piso":3,"halo":2,"ala_delantera":3,"flap_delantero":2,"ala_trasera":1,"flap_trasero":1,"viga_trasera":3,"placa_delantera":0,"placa_trasera":0,"aleta":2,"disco":3,"tapa":2},{"centro":0,"morro":1,"cola":3,"espina":3,"piso":3,"halo":2,"ala_delantera":3,"flap_delantero":2,"ala_trasera":1,"flap_trasero":1,"viga_trasera":3,"placa_delantera":0,"placa_trasera":0,"aleta":2,"disco":3,"tapa":2},{"centro":0,"morro":1,"cola":1,"espina":3,"piso":3,"halo":2,"ala_delantera":1,"flap_delantero":2,"ala_trasera":0,"flap_trasero":2,"viga_trasera":3,"placa_delantera":0,"placa_trasera":1,"aleta":2,"disco":3,"tapa":0},{"centro":0,"morro":1,"cola":1,"espina":1,"piso":4,"halo":3,"ala_delantera":1,"flap_delantero":2,"ala_trasera":2,"flap_trasero":3,"viga_trasera":4,"placa_delantera":0,"placa_trasera":0,"aleta":2,"disco":4,"tapa":3},{"centro":0,"morro":2,"cola":1,"espina":2,"piso":2,"halo":1,"ala_delantera":2,"flap_delantero":1,"ala_trasera":1,"flap_trasero":0,"viga_trasera":3,"placa_delantera":1,"placa_trasera":0,"aleta":1,"disco":2,"tapa":3},{"centro":0,"morro":3,"cola":1,"espina":2,"piso":2,"halo":2,"ala_delantera":2,"flap_delantero":1,"ala_trasera":2,"flap_trasero":1,"viga_trasera":2,"placa_delantera":3,"placa_trasera":1,"aleta":1,"disco":2,"tapa":3},{"centro":0,"morro":2,"cola":1,"espina":3,"piso":3,"halo":1,"ala_delantera":0,"flap_delantero":1,"ala_trasera":2,"flap_trasero":1,"viga_trasera":3,"placa_delantera":2,"placa_trasera":0,"aleta":2,"disco":3,"tapa":1},{"centro":1,"morro":0,"cola":0,"espina":1,"piso":1,"halo":3,"ala_delantera":0,"flap_delantero":2,"ala_trasera":1,"flap_trasero":0,"viga_trasera":2,"placa_delantera":0,"placa_trasera":1,"aleta":3,"disco":1,"tapa":3}];
 const RAD=Math.PI/180,rg={g:[2,5],s:[2,10],L:[200,500],j:[-0.3,0.3]},clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 // S: {forma, L, rx, rz, g, sep, j}. rx y rz son las proporciones de ancho y alto (1 = original).
 function medidas(S){
@@ -266,16 +272,17 @@ function medidas(S){
 function auto(S){
   const M=medidas(S),{kx,ky,kz,paso,n,g:grosor,j:juego,forma}=M;
   const k=Math.min(kx,ky,kz),kr=Math.min(ky,kz),ranura=grosor+juego;
-  const {ceil,floor,max,min,round,abs,sin,cos}=Math,P=a=>a[forma];
+  const {ceil,floor,max,min,round,abs,sin,cos}=Math,P=a=>a[forma],Zo=ZM[forma],cu=S.b>0?1:0;
   const ue=j=>j*paso/ky-140;
   const i_piso=ceil(81*ky/paso-.001),i_frente=floor(88*ky/paso+.001),i_fondo=ceil(132*ky/paso-.001),i_ponton=ceil(116*ky/paso-.001),i_del=ceil(48*ky/paso-.001),i_tra=floor(232*ky/paso+.001),i_cola=ceil(196*ky/paso);
   const capas_del=max(2,round(21*kx/grosor)),capas_tra=max(2,round(27*kx/grosor));
   const curva=c=>c*c*(3-2*c),suave=(v,a,b,p,q)=>p+(q-p)*curva(clamp((v-a)/(b-a),0,1));
-  const m_ancho=P([6.5,4.9,12,7,9]),m_techo=P([33,31,31.5,40,36]),cae=P([0,14,-6,26,6]),p_ancho=P([45,38,46,43,40]),p_ini=P([5,-14,24,-4,12]),p_fin=P([90,80,86,95,92]),p_mete=P([6,8,3,5,13]);
+  const m_ancho=P([6.5,4.9,12,7,9, 8, 5.5, 10.5, 7.5, 6, 11]),m_techo=P([33,31,31.5,40,36, 35, 38, 32, 34, 31, 37.5]),cae=P([0,14,-6,26,6, 18, 3, 10, -4, 22, 8]),p_ancho=P([45,38,46,43,40, 41, 46, 39, 44, 42, 37]),p_ini=P([5,-14,24,-4,12, 0, 16, -10, 20, 8, -6]),p_fin=P([90,80,86,95,92, 84, 93, 88, 82, 95, 90]),p_mete=P([6,8,3,5,13, 10, 4, 11, 7, 3.5, 9]);
   const ancho=v=>kx*(suave(v,-140,-55,m_ancho,18)-suave(v,-5,95,0,6)),ponton=v=>kx*suave(v,p_ini,p_fin,p_ancho,12),
     ese=(v,a,b,p,q)=>{const c=clamp((v-a)/(b-a),0,1),t=c>=.5?1:0,h=min(c,1-c)*(b-a),D=abs(q-p),r=((b-a)**2+D*D)/(4*D);return p+(q-p)*(t+(1-2*t)*(r-Math.sqrt(r*r-h*h))/D)},
     techo_del=v=>kz*ese(v,-140,-60,m_techo,47),techo_tra=v=>kz*ese(v,cae,116,66,32),vientre=v=>kz*ese(v,-140,-92,20,17.5);
   const z_piso=6*kz+grosor,a_min=max(12*kx,grosor/2+6*kx+3);
+  const ojo_z=5*k+.07*grosor+.05; // ojo de la cuña que traba cada pata detrás del fondo
   const X=[1,0,0],Y=[0,1,0],Z=[0,0,1],pz=[];
   const pon=(o)=>{pz.push(o);return o};
   const ESP="espiga",RAN="ranura";
@@ -290,10 +297,10 @@ function auto(S){
     const f_espejo=si(i-i_frente-max(1,round(11*ky/paso)))*(1-f_casco),f_eje_del=si(i-i_del),f_eje_tra=si(i-i_tra),f_eje=f_eje_del+f_eje_tra,f_post=si(i-i_frente),f_arco=si(i-i_fondo);
     const w=max(ancho(u0),grosor/2+3),zb=vientre(u0)*(1-f_piso)+z_piso*f_piso,zt=techo_del(u0)*(1-f_atras)+techo_tra(u0)*f_atras;
     const ap=max(w,(a_min+.5*kx)*f_piso),a1=ap+f_ponton*max(0,ponton(u0)-ap),a0=max(a1-6*kx*(1-f_ponton)-p_mete*kx*f_ponton,a_min)*f_piso+.75*w*(1-f_piso);
-    const zp=f_ponton*kz*suave(u0,0,95,P([36,30,39,27,40]),P([22,19,24,17,21]))+(1-f_ponton)*(zb+.6*(zt-zb));
-    const z1=min((5*k+(P([5,8,3,5,15])-5)*kz*f_ponton)*f_piso+3*k*(1-f_piso),.42*(zp-zb));
-    const z2=min(P([4,9,2,14,5])*kz,.6*(zt-zp))*f_ponton+.2*(zt-zb)*(1-f_ponton),a2=min((.97-.03*f_ponton)*w,a1);
-    const a3=(1-f_atras)*w*suave(u0,-140,-60,P([.68,.55,.85,.6,.84]),.78)+f_atras*max(kx*suave(u0,0,110,7,6),grosor/2+2);
+    const zp=f_ponton*kz*suave(u0,0,95,P([36,30,39,27,40, 33, 38, 29, 35, 31, 37]),P([22,19,24,17,21, 20, 23, 18, 22, 19, 24]))+(1-f_ponton)*(zb+.6*(zt-zb));
+    const z1=min((5*k+(P([5,8,3,5,15, 12, 4, 9, 6, 3, 13])-5)*kz*f_ponton)*f_piso+3*k*(1-f_piso),.42*(zp-zb));
+    const z2=min(P([4,9,2,14,5, 7, 3, 11, 5, 10, 6])*kz,.6*(zt-zp))*f_ponton+.2*(zt-zb)*(1-f_ponton),a2=min((.97-.03*f_ponton)*w,a1);
+    const a3=(1-f_atras)*w*suave(u0,-140,-60,P([.68,.55,.85,.6,.84, 0.72, 0.58, 0.8, 0.65, 0.62, 0.82]),.78)+f_atras*max(kx*suave(u0,0,110,7,6),grosor/2+2);
     const z_esp=24.5*kz*f_cabina+(1-f_cabina)*(zt-3*kz-kz*f_atras),zj=(zb+z_esp)/2;
     const x_rueda=kx*(42*f_eje_del+37*(1-f_eje_del)),capas=max(2,round(kx*(21*f_eje_del+27*(1-f_eje_del))/grosor));
     const z_eje=(zb+3*k)*(1-f_eje)+kr*(24*f_eje_del+26*f_eje_tra);
@@ -309,15 +316,15 @@ function auto(S){
       if(f_piso)f.push(add(rect(6*kx,2*k+grosor,[m*x_pata,zb+k-grosor/2]),ESP));
       if(f_espejo)f.push(add(rect(12*k,4*k,[m*(w+3*k),3*k+37*kz])),add(rect(8*k,6*k,[m*(w+8*k),3*k+38*kz],2.6*k)));
     }
-    for(const m of [1,-1])if(f_boca)f.push(sub(rect(max(a1-w-7*kx,8*kx),P([14,8,17,7,9])*kz,[m*((a1+w)/2-.5*kx),P([25,22.5,26,20,31])*kz],.46*min(P([14,8,17,7,9])*kz,max(a1-w-7*kx,8*kx)))));
-    if(f_toma)f.push(sub(rect(P([8,9,6,9,8])*k,P([8,5,9,8,6])*k,[0,57*kz],P([3.9,2.4,2.9,3.4,2.9])*k)));
+    for(const m of [1,-1])if(f_boca)f.push(sub(rect(max(a1-w-7*kx,8*kx),P([14,8,17,7,9, 8, 16, 7, 12, 9, 11])*kz,[m*((a1+w)/2-.5*kx),P([25,22.5,26,20,31, 25.5, 26, 22.5, 25, 22, 28.5])*kz],.46*min(P([14,8,17,7,9, 8, 16, 7, 12, 9, 11])*kz,max(a1-w-7*kx,8*kx)))));
+    if(f_toma)f.push(sub(rect(P([8,9,6,9,8, 7, 8, 9, 6.5, 8.5, 7.5])*k,P([8,5,9,8,6, 7, 9, 6, 8, 5.5, 8.5])*k,[0,57*kz],P([3.9,2.4,2.9,3.4,2.9, 3, 3.9, 2.9, 2.5, 2.7, 3.4])*k)));
     if(f_eje)for(const m of [1,-1])f.push(sub(rect(max(x_rueda-w-9*kx,8*kx),5*kr,[m*(x_rueda+w)/2,z_eje],2.495*k)));
     f.push(sub(rect(ranura,zj-zb+10*k,[0,(zj+zb)/2-5*k]),RAN));
     const num=i+1,eng=[],seg=(d,cx)=>{const T=["1111110","0110000","1101101","1111001","0110011","1011011","1011111","1110000","1111111","1111011"][d],x0=cx-h/4,x1=cx+h/4,a=z_num+h,b=z_num+h/2,c=z_num;[[x0,a,x1,a],[x1,a,x1,b],[x1,b,x1,c],[x0,c,x1,c],[x0,b,x0,c],[x0,a,x0,b],[x0,b,x1,b]].forEach((s,q)=>{if(T[q]==="1")eng.push([[s[0],s[1]],[s[2],s[3]]])})};
     seg(floor(num/10),x_num-.42*h);seg(num%10,x_num+.42*h);
     if(f_visera){const v=rect(10*k,3.6*k,[0,45*kz],1.2*k)[0];eng.push([...v,v[0]])}
     const nt=eng.length-(f_visera?1:0);
-    const zona=i<i_del?1:i<i_cola?0:3;
+    const zona=i<i_del?Zo.morro:i<i_cola?Zo.centro:Zo.cola;
     pon({cod:""+num,nom:"Costilla "+num,tipo:"costilla",zona,fig:f,eng,nt,mir:false,O:[0,y0,0],U:X,V:Z,N:Y,w:[-grosor/2,grosor/2],ex:[0,y0*.55,78*kz+(f_eje?0:0)]});
   }
   const una=(cod,nom,zona,fig,eng,mir,O,U,V,N,w,ex,tipo)=>pon({cod,nom,tipo:tipo||"otra",zona,fig,eng,mir,O,U,V,N,w,ex});
@@ -330,7 +337,7 @@ function auto(S){
     const td=(m_techo-3)*kz,rn=max(.3,min(2.2*k,4*ky-ranura/2-.4)),q7=1-Math.SQRT1_2,xf=max(u1,-60)+2,xi=min(u2,cae)-2;
     // Una ese son dos arcos iguales, horizontales en las puntas
     const eses=(x0,x1,z0,z1,b)=>{const A=[x0*ky,(z0-b)*kz],B=[x1*ky,(z1-b)*kz],m=entre(A,B,.5),w=abs(B[0]-A[0]),d=abs(B[1]-A[1]),r=(w*w+d*d)/(4*d),sx=Math.sign(B[0]-A[0]),sz=Math.sign(B[1]-A[1]),h=w/4,y=r-Math.sqrt(r*r-h*h);return [["A",m,[A[0]+sx*h,A[1]+sz*y]],["A",B,[B[0]-sx*h,B[1]-sz*y]]]};
-    const r=grosor/2,s12=sin(12*RAD),c12=cos(12*RAD),lq=max(1,u1-u_piso);
+    const sobra=cu*(ojo_z+4*k),r=grosor/2,s12=sin(12*RAD),c12=cos(12*RAD),lq=max(1,u1-u_piso);
     const f=[
       addF([add(ruta([-144*ky+rn,20*kz],[["L",[-140*ky,20*kz]],...eses(-140,-92,20,17.5,0),["L",[xf*ky,17.5*kz]],["L",[xf*ky,44*kz]],["L",[-60*ky,44*kz]],...eses(-60,-140,47,m_techo,3),["L",[-144*ky+rn,td]],["A",[-144*ky,td-rn],[-144*ky+rn*q7,td-rn*q7]],["L",[-144*ky,20*kz+rn]],["A",[-144*ky+rn,20*kz],[-144*ky+rn*q7,20*kz+rn*q7]]])),sub(rect(200*ky,300*kz,[(u1+100)*ky,0]))]),
       add(rect(lq*ky,20*kz-z_piso,[ky*(u1-lq/2),(20*kz+z_piso)/2])),
@@ -339,11 +346,12 @@ function auto(S){
       add(poly([[106*ky,z_piso],[119*ky,z_piso],[139*ky,20*kz],[139*ky,50*kz],[133*ky+5*ky*c12+r*s12,62*kz+5*ky*s12-r*c12],[133*ky-6*ky*c12+r*s12,62*kz-6*ky*s12-r*c12],[126.5*ky,44*kz],[119.5*ky,28*kz],[106*ky,28*kz]],[0,0,14*k,30*k,0,0,30*k,9*k,0])),
       add(rect(8*ky,grosor+2*k,[133*ky+k*s12,62*kz-k*c12],0,12*RAD),ESP),
       add(rect(12*ky,17*kz-grosor,[-137*ky,(27*kz+grosor)/2])),add(rect(8*ky,15*kz,[-137*ky,12.5*kz]),ESP),
-      add(rect(16*ky,z_piso+4*k,[-40*ky,(z_piso+4*k)/2]),ESP),add(rect(10*ky,grosor+4*k,[-40*ky,2*k-grosor/2]),ESP),
-      add(rect(16*ky,z_piso+4*k,[76*ky,(z_piso+4*k)/2]),ESP),add(rect(10*ky,grosor+4*k,[76*ky,2*k-grosor/2]),ESP),
+      add(rect(16*ky,z_piso+4*k,[-40*ky,(z_piso+4*k)/2]),ESP),add(rect((10+4*cu)*ky,grosor+4*k+sobra,[-40*ky,2*k-grosor/2-sobra/2]),ESP),
+      add(rect(16*ky,z_piso+4*k,[76*ky,(z_piso+4*k)/2]),ESP),add(rect((10+4*cu)*ky,grosor+4*k+sobra,[76*ky,2*k-grosor/2-sobra/2]),ESP),
       sub(rect(20*ky,ranura,[142.5*ky,33*kz+grosor/2]),RAN)];
+    if(cu)for(const y of [-40,76])f.push(sub(rect(ranura+.2,ojo_z+.4,[y*ky,.2-grosor-ojo_z/2]),RAN));
     for(let j=0;j<n;j++)f.push(sub(rect(ranura,100*kz,[ky*ue(j),zj(j)+50*kz]),RAN));
-    una("E1","Espina central",3,f,letters("E1",4*k,[131*ky,22*kz]),false,[0,0,0],Y,Z,X,[-r,r],[0,0,0],"espina");
+    una("E1","Espina central",Zo.espina,f,letters("E1",4*k,[131*ky,22*kz]),false,[0,0,0],Y,Z,X,[-r,r],[0,0,0],"espina");
   }
   // Piso P1
   {
@@ -353,52 +361,76 @@ function auto(S){
     for(let j=i_piso;j<n;j++)for(const m of [1,-1])f.push(sub(rect(6*kx+.1,ranura,[m*xp(j),ky*ue(j)]),RAN));
     for(const m of [1,-1])f.push(sub(rect(ranura,8*ky+.1,[m*24*kx,-43*ky]),RAN),sub(rect(ranura,8*ky+.1,[m*31*kx,-35*ky]),RAN));
     f.push(sub(rect(ranura,16*ky+.1,[0,-40*ky]),RAN),sub(rect(ranura,16*ky+.1,[0,76*ky]),RAN));
-    una("P1","Piso",3,f,letters("P1",4*k,[18*kx,0],true),true,[0,0,6*kz],X,Y,Z,[0,grosor],[0,0,-42*kz]);
+    una("P1","Piso",Zo.piso,f,letters("P1",4*k,[18*kx,0],true),true,[0,0,6*kz],X,Y,Z,[0,grosor],[0,0,-42*kz]);
   }
   // Halo H1
   {
     const ya=ky*ue(i_frente),yb=ky*ue(i_fondo),borde=grosor/2+3.5*ky;
-    una("H1","Halo",2,[add((()=>{const yf=ya - borde - 1 * ky;const yi=ya + borde;const yc=yb + borde;const ym=ya + 0.62 * (yb - ya);const n0=[0 * kx, yf];const v0=[20.5 * kx, yf];const n1=[20.5 * kx, yf + 23 * ky];const v1=[20.5 * kx, ym];const v2=[18.9 * kx, yc];const n2=entre(v1, v2, 0.86);const n3=[16.4 * kx, yc];const n4=[13.6 * kx, yc];const v3=[11.1 * kx, yc];const v4=[12.6 * kx, ym];const n5=entre(v4, v3, 0.86);const n6=[12.6 * kx, yi + 15 * ky];const v5=[12.6 * kx, yi];const n7=[0 * kx, yi];return ruta(n0,[["C",n0,v0,n1],["C",n1,v1,n2],["C",n2,v2,n3],["L",n4],["C",n4,v3,n5],["C",n5,v4,n6],["C",n6,v5,n7]],1)})()),sub(rect(5*k+.1,ranura,[0,ya]),RAN),sub(rect(4*k+.1,ranura,[15*kx,yb]),RAN),sub(rect(4*k+.1,ranura,[-15*kx,yb]),RAN)],letters("H1",2.6*k,[15*kx,yb-12*ky],true),true,[0,0,57*kz],X,Y,Z,[0,grosor],[0,(ya+yb)/2*.55,118*kz]);
+    una("H1","Halo",Zo.halo,[add((()=>{const yf=ya - borde - 1 * ky;const yi=ya + borde;const yc=yb + borde;const ym=ya + 0.62 * (yb - ya);const n0=[0 * kx, yf];const v0=[20.5 * kx, yf];const n1=[20.5 * kx, yf + 23 * ky];const v1=[20.5 * kx, ym];const v2=[18.9 * kx, yc];const n2=entre(v1, v2, 0.86);const n3=[16.4 * kx, yc];const n4=[13.6 * kx, yc];const v3=[11.1 * kx, yc];const v4=[12.6 * kx, ym];const n5=entre(v4, v3, 0.86);const n6=[12.6 * kx, yi + 15 * ky];const v5=[12.6 * kx, yi];const n7=[0 * kx, yi];return ruta(n0,[["C",n0,v0,n1],["C",n1,v1,n2],["C",n2,v2,n3],["L",n4],["C",n4,v3,n5],["C",n5,v4,n6],["C",n6,v5,n7]],1)})()),sub(rect(5*k+.1,ranura,[0,ya]),RAN),sub(rect(4*k+.1,ranura,[15*kx,yb]),RAN),sub(rect(4*k+.1,ranura,[-15*kx,yb]),RAN)],letters("H1",2.6*k,[15*kx,yb-12*ky],true),true,[0,0,57*kz],X,Y,Z,[0,grosor],[0,(ya+yb)/2*.55,118*kz]);
   }
   // Alerones
   {
     const r=grosor/2;
-    una("A1","Alerón delantero",3,[add((()=>{const yc=[-149, -145.5, -143.5, -150, -147][forma] * ky;const ym=[-147.4, -146.6, -149.4, -147.8, -150][forma] * ky;const yt=[-143.5, -144.5, -148, -142.6, -144][forma] * ky;const yr=[-128.2, -128.4, -128.6, -130, -125.8][forma] * ky;const n0=[-60 * kx, yt];const v0=[-40 * kx, ym];const v1=[0 * kx, yc];const v2=[40 * kx, ym];const n3=[60 * kx, yt];const n1=entre(v0, v1, 0.5);const n2=entre(v1, v2, 0.5);const z0=[60 * kx, yr];const z1=[0 * kx, -127 * ky];const z2=[-60 * kx, yr];return ruta(n0,[["C",n0,v0,n1],["C",n1,v1,n2],["C",n2,v2,n3],["L",z0],["A",z2,z1]],0)})()),add(rect(120*kx+2*grosor,9*ky,[0,-137*ky]),ESP),sub(rect(ranura,8*ky+.1,[0,-137*ky]),RAN)],letters("A1",4*k,[14*kx,-139*ky],true),true,[0,0,5*kz],X,Y,Z,[0,grosor],[0,-45*ky,-30*kz]);
+    una("A1","Alerón delantero",Zo.ala_delantera,[add((()=>{const yc=[-149, -145.5, -143.5, -150, -147, -148, -146, -144.5, -149.5, -145, -147.5][forma] * ky;const ym=[-147.4, -146.6, -149.4, -147.8, -150, -149, -148.5, -147, -146.2, -149.8, -147][forma] * ky;const yt=[-143.5, -144.5, -148, -142.6, -144, -146, -143, -146.5, -144, -147, -142.8][forma] * ky;const yr=[-128.2, -128.4, -128.6, -130, -125.8, -126.2, -129.5, -126.5, -129, -128, -127.6][forma] * ky;const n0=[-60 * kx, yt];const v0=[-40 * kx, ym];const v1=[0 * kx, yc];const v2=[40 * kx, ym];const n3=[60 * kx, yt];const n1=entre(v0, v1, 0.5);const n2=entre(v1, v2, 0.5);const z0=[60 * kx, yr];const z1=[0 * kx, -127 * ky];const z2=[-60 * kx, yr];return ruta(n0,[["C",n0,v0,n1],["C",n1,v1,n2],["C",n2,v2,n3],["L",z0],["A",z2,z1]],0)})()),add(rect(120*kx+2*grosor,9*ky,[0,-137*ky]),ESP),sub(rect(ranura,8*ky+.1,[0,-137*ky]),RAN)],letters("A1",4*k,[14*kx,-139*ky],true),true,[0,0,5*kz],X,Y,Z,[0,grosor],[0,-45*ky,-30*kz]);
     const ala=(W,cu,e,ck)=>{const q=[add(cu),add(rect(2*W*kx+2*grosor,e*ky),ESP)];if(ck)q.push(sub(rect(ranura,8*ky+.1),RAN));return q};
     const incl=a=>[X,[0,cos(a*RAD),sin(a*RAD)],[0,-sin(a*RAD),cos(a*RAD)],[-r,r]];
-    una("A2","Flap delantero",2,ala(60,(()=>{const n0=[-60 * kx, 0 * ky - [4.2, 3.8, 5, 4, 5][forma] * ky];const z0=[0 * kx, 0 * ky - [5, 5, 3.8, 5, 4][forma] * ky];const n1=[60 * kx, 0 * ky - [4.2, 3.8, 5, 4, 5][forma] * ky];const n2=[60 * kx, 0 * ky + [4.2, 4, 5, 3.6, 4.2][forma] * ky];const z1=[0 * kx, 0 * ky + [5, 5, 4, 5, 5][forma] * ky];const n3=[-60 * kx, 0 * ky + [4.2, 4, 5, 3.6, 4.2][forma] * ky];return ruta(n0,[["A",n1,z0],["L",n2],["A",n3,z1]],0)})(),6),letters("A2",3.4*k,[14*kx,0],true),true,[0,-124*ky,5.1*kz+1.6*ky+1.5*grosor+.3],...incl(18),[0,-45*ky,14*kz]);
-    una("A3","Alerón trasero",1,ala(44,(()=>{const n0=[-44 * kx, 0 * ky - [8.6, 7, 10, 8, 10][forma] * ky];const z0=[0 * kx, 0 * ky - [10, 10, 7.5, 10, 8.6][forma] * ky];const n1=[44 * kx, 0 * ky - [8.6, 7, 10, 8, 10][forma] * ky];const n2=[44 * kx, 0 * ky + [8.8, 10, 10, 8, 9][forma] * ky];const z1=[0 * kx, 0 * ky + [10, 8.8, 8.6, 10, 10][forma] * ky];const n3=[-44 * kx, 0 * ky + [8.8, 10, 10, 8, 9][forma] * ky];return ruta(n0,[["A",n1,z0],["L",n2],["A",n3,z1]],0)})(),12,1),letters("A3",3.4*k,[14*kx,0],true),true,[0,133*ky,62*kz],...incl(12),[0,60*ky,45*kz]);
-    una("A4","Flap trasero",1,ala(44,(()=>{const n0=[-44 * kx, 0 * ky - [4.6, 4.5, 5.5, 4.6, 5.5][forma] * ky];const z0=[0 * kx, 0 * ky - [5.5, 5.5, 4.5, 5.5, 4.5][forma] * ky];const n1=[44 * kx, 0 * ky - [4.6, 4.5, 5.5, 4.6, 5.5][forma] * ky];const n2=[44 * kx, 0 * ky + [4.6, 4.5, 5.5, 5.2, 4][forma] * ky];const z1=[0 * kx, 0 * ky + [5.5, 5.5, 4, 4.4, 5.5][forma] * ky];const n3=[-44 * kx, 0 * ky + [4.6, 4.5, 5.5, 5.2, 4][forma] * ky];return ruta(n0,[["A",n1,z0],["L",n2],["A",n3,z1]],0)})(),7),letters("A4",3.4*k,[14*kx,0],true),true,[0,144*ky,66*kz+3.5*ky+grosor],...incl(40),[0,78*ky,70*kz]);
-    una("A5","Viga trasera",3,[add((()=>{const n0=[-44 * kx, 134 * ky - 7 * ky];const z0=[0 * kx, 134 * ky - 9 * ky];const n1=[44 * kx, 134 * ky - 7 * ky];const n2=[44 * kx, 134 * ky + 7 * ky];const z1=[0 * kx, 134 * ky + 9 * ky];const n3=[-44 * kx, 134 * ky + 7 * ky];return ruta(n0,[["A",n1,z0],["L",n2],["A",n3,z1]],0)})()),add(rect(88*kx+2*grosor,9*ky,[0,134*ky]),ESP),sub(rect(ranura,20*ky,[0,122.5*ky]),RAN)],letters("A5",4*k,[14*kx,134*ky],true),true,[0,0,33*kz],X,Y,Z,[0,grosor],[0,62*ky,0]);
+    una("A2","Flap delantero",Zo.flap_delantero,ala(60,(()=>{const n0=[-60 * kx, 0 * ky - [4.2, 3.8, 5, 4, 5, 4.6, 4.4, 3.9, 4.8, 4, 4.5][forma] * ky];const z0=[0 * kx, 0 * ky - [5, 5, 3.8, 5, 4, 5, 3.9, 5, 4.2, 5, 3.8][forma] * ky];const n1=[60 * kx, 0 * ky - [4.2, 3.8, 5, 4, 5, 4.6, 4.4, 3.9, 4.8, 4, 4.5][forma] * ky];const n2=[60 * kx, 0 * ky + [4.2, 4, 5, 3.6, 4.2, 3.8, 5, 4.4, 4, 4.8, 3.7][forma] * ky];const z1=[0 * kx, 0 * ky + [5, 5, 4, 5, 5, 5, 4.2, 5, 5, 4, 5][forma] * ky];const n3=[-60 * kx, 0 * ky + [4.2, 4, 5, 3.6, 4.2, 3.8, 5, 4.4, 4, 4.8, 3.7][forma] * ky];return ruta(n0,[["A",n1,z0],["L",n2],["A",n3,z1]],0)})(),6),letters("A2",3.4*k,[14*kx,0],true),true,[0,-124*ky,5.1*kz+1.6*ky+1.5*grosor+.3],...incl(18),[0,-45*ky,14*kz]);
+    una("A3","Alerón trasero",Zo.ala_trasera,ala(44,(()=>{const n0=[-44 * kx, 0 * ky - [8.6, 7, 10, 8, 10, 9, 7.6, 10, 8.4, 7.2, 9.6][forma] * ky];const z0=[0 * kx, 0 * ky - [10, 10, 7.5, 10, 8.6, 10, 10, 8, 10, 10, 8.2][forma] * ky];const n1=[44 * kx, 0 * ky - [8.6, 7, 10, 8, 10, 9, 7.6, 10, 8.4, 7.2, 9.6][forma] * ky];const n2=[44 * kx, 0 * ky + [8.8, 10, 10, 8, 9, 10, 8.4, 9.2, 10, 8.6, 10][forma] * ky];const z1=[0 * kx, 0 * ky + [10, 8.8, 8.6, 10, 10, 8.7, 10, 10, 8.5, 10, 8.8][forma] * ky];const n3=[-44 * kx, 0 * ky + [8.8, 10, 10, 8, 9, 10, 8.4, 9.2, 10, 8.6, 10][forma] * ky];return ruta(n0,[["A",n1,z0],["L",n2],["A",n3,z1]],0)})(),12,1),letters("A3",3.4*k,[14*kx,0],true),true,[0,133*ky,62*kz],...incl(12),[0,60*ky,45*kz]);
+    una("A4","Flap trasero",Zo.flap_trasero,ala(44,(()=>{const n0=[-44 * kx, 0 * ky - [4.6, 4.5, 5.5, 4.6, 5.5, 5, 4.5, 5.4, 4.7, 4.6, 5.2][forma] * ky];const z0=[0 * kx, 0 * ky - [5.5, 5.5, 4.5, 5.5, 4.5, 5.5, 5.5, 4.4, 5.5, 5.5, 4.5][forma] * ky];const n1=[44 * kx, 0 * ky - [4.6, 4.5, 5.5, 4.6, 5.5, 5, 4.5, 5.4, 4.7, 4.6, 5.2][forma] * ky];const n2=[44 * kx, 0 * ky + [4.6, 4.5, 5.5, 5.2, 4, 4.4, 5.3, 4.6, 4.2, 5, 4.5][forma] * ky];const z1=[0 * kx, 0 * ky + [5.5, 5.5, 4, 4.4, 5.5, 5.5, 4.3, 5.5, 5.5, 4.2, 5.5][forma] * ky];const n3=[-44 * kx, 0 * ky + [4.6, 4.5, 5.5, 5.2, 4, 4.4, 5.3, 4.6, 4.2, 5, 4.5][forma] * ky];return ruta(n0,[["A",n1,z0],["L",n2],["A",n3,z1]],0)})(),7),letters("A4",3.4*k,[14*kx,0],true),true,[0,144*ky,66*kz+3.5*ky+grosor],...incl(40),[0,78*ky,70*kz]);
+    una("A5","Viga trasera",Zo.viga_trasera,[add((()=>{const n0=[-44 * kx, 134 * ky - 7 * ky];const z0=[0 * kx, 134 * ky - 9 * ky];const n1=[44 * kx, 134 * ky - 7 * ky];const n2=[44 * kx, 134 * ky + 7 * ky];const z1=[0 * kx, 134 * ky + 9 * ky];const n3=[-44 * kx, 134 * ky + 7 * ky];return ruta(n0,[["A",n1,z0],["L",n2],["A",n3,z1]],0)})()),add(rect(88*kx+2*grosor,9*ky,[0,134*ky]),ESP),sub(rect(ranura,20*ky,[0,122.5*ky]),RAN)],letters("A5",4*k,[14*kx,134*ky],true),true,[0,0,33*kz],X,Y,Z,[0,grosor],[0,62*ky,0]);
   }
   // Placas laterales y aletas: el código va en la cara de adentro
   for(const iz of [0,1]){
     const m=1-2*iz,mir=!iz;
-    una("D"+(iz+1),"Placa delantera "+(iz?"izquierda":"derecha"),0,[add((()=>{const h1=[26, 21, 28, 24, 30][forma] * kz;const h2=[13, 19, 12, 22, 12][forma] * kz;const v0=[-150 * ky, 2 * kz];const v1=[-117 * ky, 2 * kz];const v2=[-117 * ky, h1];const v3=[[-126, -130, -121, -134, -128][forma] * ky, h1];const v4=[-150 * ky, h2];const n0=[-150 * ky, 6 * kz];const n1=[-146 * ky, 2 * kz];const n2=[-123 * ky, 2 * kz];const n3=[-117 * ky, 8 * kz];const n4=entre(v2, v3, 0.5);const n5=entre(v3, v4, 0.5);return ruta(n0,[["C",n0,v0,n1],["L",n2],["C",n2,v1,n3],["C",n3,v2,n4],["C",n4,v3,n5],["C",n5,v4,n0]],0)})()),sub(rect(9*ky+.1,ranura,[-137*ky,5*kz+grosor/2]),RAN),sub(rect(6*ky+.1,ranura,[-124*ky,5.1*kz+1.6*ky+1.5*grosor+.3],0,18*RAD),RAN)],letters("D"+(iz+1),3*k,[-138*ky,14*kz],mir),mir,[60*kx*m-grosor*iz,0,0],Y,Z,X,[0,grosor],[m*42*kx,-45*ky,-8*kz]);
-    const f=[add((()=>{const h1=[52, 40, 62, 34, 46][forma];const h2=[76, 81, 74.5, 78, 80][forma];const h3=[46, 38, 56, 31, 50][forma];const v0=[127 * ky, 27 * kz];const v1=[143 * ky, 27 * kz];const v2=[150 * ky, h1 * kz];const v3=[150 * ky, 82 * kz];const v4=[133 * ky, (82 - (82 - h2) * 17 / 29 + 1.4) * kz];const v5=[121 * ky, h2 * kz];const v6=[119.8 * ky, (h2 + h3) / 2 * kz];const v7=[121 * ky, h3 * kz];const n0=entre(v7, v0, 0.5);const n1=[135 * ky, 27 * kz];const n2=entre(v1, v2, 0.5);const n3=entre(v2, v3, 1 - 7 / (82 - h1));const n4=entre(v3, v4, 7 / 17);const n5=entre(v4, v5, 0.6);const n6=entre(v5, v6, 0.32);const n7=entre(v6, v7, 0.5);return ruta(n0,[["C",n0,v0,n1],["C",n1,v1,n2],["C",n2,v2,n3],["C",n3,v3,n4],["C",n4,v4,n5],["C",n5,v5,n6],["C",n6,v6,n7],["C",n7,v7,n0]],0)})()),sub(rect(9*ky+.1,ranura,[134*ky,33*kz+grosor/2]),RAN),sub(rect(12*ky+.1,ranura,[133*ky,62*kz],0,12*RAD),RAN),sub(rect(7*ky+.1,ranura,[144*ky,66*kz+3.5*ky+grosor],0,40*RAD),RAN)];
-    for(const z of [67,70,73])f.push(sub(rect(9*ky,1.3*k,[128.5*ky,z*kz],.648*k,P([12,0,12,30,-15])*RAD)));
-    una("S"+(iz+1),"Placa trasera "+(iz?"izquierda":"derecha"),0,f,letters("S"+(iz+1),3*k,[134*ky,47.5*kz],mir),mir,[44*kx*m-grosor*iz,0,0],Y,Z,X,[0,grosor],[m*48*kx,66*ky,30*kz]);
+    una("D"+(iz+1),"Placa delantera "+(iz?"izquierda":"derecha"),Zo.placa_delantera,[add((()=>{const h1=[26, 21, 28, 24, 30, 23, 29, 25, 27, 22, 26.5][forma] * kz;const h2=[13, 19, 12, 22, 12, 17, 12, 20, 14, 16, 18][forma] * kz;const v0=[-150 * ky, 2 * kz];const v1=[-117 * ky, 2 * kz];const v2=[-117 * ky, h1];const v3=[[-126, -130, -121, -134, -128, -132, -123, -129, -125, -131, -127][forma] * ky, h1];const v4=[-150 * ky, h2];const n0=[-150 * ky, 6 * kz];const n1=[-146 * ky, 2 * kz];const n2=[-123 * ky, 2 * kz];const n3=[-117 * ky, 8 * kz];const n4=entre(v2, v3, 0.5);const n5=entre(v3, v4, 0.5);return ruta(n0,[["C",n0,v0,n1],["L",n2],["C",n2,v1,n3],["C",n3,v2,n4],["C",n4,v3,n5],["C",n5,v4,n0]],0)})()),sub(rect(9*ky+.1,ranura,[-137*ky,5*kz+grosor/2]),RAN),sub(rect(6*ky+.1,ranura,[-124*ky,5.1*kz+1.6*ky+1.5*grosor+.3],0,18*RAD),RAN)],letters("D"+(iz+1),3*k,[-138*ky,14*kz],mir),mir,[60*kx*m-grosor*iz,0,0],Y,Z,X,[0,grosor],[m*42*kx,-45*ky,-8*kz]);
+    const f=[add((()=>{const h1=[52, 40, 62, 34, 46, 44, 58, 37, 50, 55, 42][forma];const h2=[76, 81, 74.5, 78, 80, 77, 80.5, 76, 79, 74.5, 81][forma];const h3=[46, 38, 56, 31, 50, 42, 52, 35, 48, 40, 54][forma];const v0=[127 * ky, 27 * kz];const v1=[143 * ky, 27 * kz];const v2=[150 * ky, h1 * kz];const v3=[150 * ky, 82 * kz];const v4=[133 * ky, (82 - (82 - h2) * 17 / 29 + 1.4) * kz];const v5=[121 * ky, h2 * kz];const v6=[119.8 * ky, (h2 + h3) / 2 * kz];const v7=[121 * ky, h3 * kz];const n0=entre(v7, v0, 0.5);const n1=[135 * ky, 27 * kz];const n2=entre(v1, v2, 0.5);const n3=entre(v2, v3, 1 - 7 / (82 - h1));const n4=entre(v3, v4, 7 / 17);const n5=entre(v4, v5, 0.6);const n6=entre(v5, v6, 0.32);const n7=entre(v6, v7, 0.5);return ruta(n0,[["C",n0,v0,n1],["C",n1,v1,n2],["C",n2,v2,n3],["C",n3,v3,n4],["C",n4,v4,n5],["C",n5,v5,n6],["C",n6,v6,n7],["C",n7,v7,n0]],0)})()),sub(rect(9*ky+.1,ranura,[134*ky,33*kz+grosor/2]),RAN),sub(rect(12*ky+.1,ranura,[133*ky,62*kz],0,12*RAD),RAN),sub(rect(7*ky+.1,ranura,[144*ky,66*kz+3.5*ky+grosor],0,40*RAD),RAN)];
+    for(const z of [67,70,73])f.push(sub(rect(9*ky,1.3*k,[128.5*ky,z*kz],.648*k,P([12,0,12,30,-15, 20, -10, 0, 25, -20, 8])*RAD)));
+    una("S"+(iz+1),"Placa trasera "+(iz?"izquierda":"derecha"),Zo.placa_trasera,f,letters("S"+(iz+1),3*k,[134*ky,47.5*kz],mir),mir,[44*kx*m-grosor*iz,0,0],Y,Z,X,[0,grosor],[m*48*kx,66*ky,30*kz]);
     for(const e of [0,1]){const xa=kx*(24+7*e),ya=ky*(8*e-43),zp=z_piso,c="F"+(1+iz+2*e);
-      una(c,"Aleta "+(e?"exterior ":"interior ")+(iz?"izquierda":"derecha"),2,[add((()=>{const v0=[ya - 9 * ky, zp];const v1=[ya + 8 * ky, zp];const v2=[ya + 8 * ky, zp + [17, 12, 19, 15, 17][forma] * kz];const v3=[ya + [-3, -6, -1, -8, -2][forma] * ky, zp + [13, 17, 14, 14, 12][forma] * kz];const n0=entre(v3, v0, 0.6);const n1=[ya - 6 * ky, zp];const n2=[ya + 5.6 * ky, zp];const n3=[ya + 8 * ky, zp + 2.4 * kz];const n4=entre(v2, v3, 0.5);return ruta(n0,[["C",n0,v0,n1],["L",n2],["C",n2,v1,n3],["C",n3,v2,n4],["C",n4,v3,n0]],0)})()),add(rect(8*ky,grosor+3*k,[ya,zp+1.5*k-grosor/2]),ESP)],letters(c,3*k,[ya+2*k,zp+5.5*k],mir),mir,[xa*m-grosor/2,0,0],Y,Z,X,[0,grosor],[m*(26+12*e)*kx,-8*ky,-8*kz]);}
+      una(c,"Aleta "+(e?"exterior ":"interior ")+(iz?"izquierda":"derecha"),Zo.aleta,[add((()=>{const v0=[ya - 9 * ky, zp];const v1=[ya + 8 * ky, zp];const v2=[ya + 8 * ky, zp + [17, 12, 19, 15, 17, 14, 18, 13, 16, 19, 15][forma] * kz];const v3=[ya + [-3, -6, -1, -8, -2, -4, -2, -7, -5, -1.5, -6][forma] * ky, zp + [13, 17, 14, 14, 12, 15, 12.5, 16, 13, 14, 16][forma] * kz];const n0=entre(v3, v0, 0.6);const n1=[ya - 6 * ky, zp];const n2=[ya + 5.6 * ky, zp];const n3=[ya + 8 * ky, zp + 2.4 * kz];const n4=entre(v2, v3, 0.5);return ruta(n0,[["C",n0,v0,n1],["L",n2],["C",n2,v1,n3],["C",n3,v2,n4],["C",n4,v3,n0]],0)})()),add(rect(8*ky,grosor+3*k,[ya,zp+1.5*k-grosor/2]),ESP)],letters(c,3*k,[ya+2*k,zp+5.5*k],mir),mir,[xa*m-grosor/2,0,0],Y,Z,X,[0,grosor],[m*(26+12*e)*kx,-8*ky,-8*kz]);}
   }
   // Ruedas
   for(const tr of [0,1])for(const iz of [0,1]){
     const m=1-2*iz,capas=tr?capas_tra:capas_del,rad=(tr?26:24)*kr,x0=(tr?37:42)*kx,yy=ky*ue(tr?i_tra:i_del);
     for(let c=0;c<capas;c++){
-      const tapa=c===capas-1,cnt=tapa?P([10,5,7,12,6]):5,gr=(tapa?P([2.6,4.6,3.4,2.4,4]):3.4)*kr,re=rad*(tapa?.76:.7),rc=7.6*kr,g=gr/2,fi=(tapa?P([.9,1.6,1.3,.6,1.4]):1.3)*kr;
+      const tapa=c===capas-1,cnt=tapa?P([10,5,7,12,6, 8, 9, 5, 6, 11, 7]):5,gr=(tapa?P([2.6,4.6,3.4,2.4,4, 3, 2.8, 5, 3.6, 2.4, 4.2]):3.4)*kr,re=rad*(tapa?.76:.7),rc=7.6*kr,g=gr/2,fi=(tapa?P([.9,1.6,1.3,.6,1.4, 1.1, 1, 1.6, 1.4, 0.7, 1.2]):1.3)*kr;
       // Ventanas entre radios, con las cuatro esquinas redondeadas
       const mi=Math.PI/cnt,pol=(r,a)=>[r*cos(a),r*sin(a)],be=mi-Math.asin((g+fi)/(re-fi)),bc=mi-Math.asin((g+fi)/(rc+fi)),ce=pol(re-fi,be),cc=pol(rc+fi,bc),la=mi+Math.PI/2,ab=q=>[q[0],-q[1]],su=(c,a)=>[c[0]+fi*cos(a),c[1]+fi*sin(a)],e1=pol(re,be),e2=su(ce,la),e3=su(cc,la),e4=pol(rc,bc),m1=su(ce,(be+la)/2),m2=su(cc,(la+be*0+bc+Math.PI)/2);
       const v0=ruta(ab(e1),[["A",e1,[re,0]],["A",e2,m1],["L",e3],["A",e4,m2],["A",ab(e4),[rc,0]],["A",ab(e3),ab(m2)],["L",ab(e2)],["A",ab(e1),ab(m1)]])[0],luz=[];
       for(let q=0;q<cnt;q++){const a=mi*(2*q+1),x=cos(a),y=sin(a);luz.push(lleva(v0,p=>[p[0]*x-p[1]*y,p[0]*y+p[1]*x]))}
       const cod=(tapa?"T":"R")+(tr+1);
-      pon({cod,nom:(tapa?"Tapa ":"Disco ")+(tapa?(tr?"trasera":"delantera"):(tr?"trasero":"delantero")),tipo:"rueda",zona:tapa?2:3,rep:cod,fig:[add(circle(rad)),sub(luz),sub(rect(ranura,9*kr+.1),RAN)],eng:letters(cod,2.4*k,[0,rad*(tapa?.88:.85)],true),mir:true,O:[m*(x0+c*grosor),yy,rad],U:[0,m,0],V:Z,N:[m,0,0],w:[0,grosor],ex:[m*(38*kx+c*(grosor*1.1)),yy*.55,78*kz]});
+      pon({cod,nom:(tapa?"Tapa ":"Disco ")+(tapa?(tr?"trasera":"delantera"):(tr?"trasero":"delantero")),tipo:"rueda",zona:tapa?Zo.tapa:Zo.disco,rep:cod,fig:[add(circle(rad)),sub(luz),sub(rect(ranura,9*kr+.1),RAN)],eng:letters(cod,2.4*k,[0,rad*(tapa?.88:.85)],true),mir:true,O:[m*(x0+c*grosor),yy,rad],U:[0,m,0],V:Z,N:[m,0,0],w:[0,grosor],ex:[m*(38*kx+c*(grosor*1.1)),yy*.55,78*kz]});
     }
   }
   // Base B1
-  {
+  if(!cu){
     const eng=letters("B1",6*k,[18*kx,3*k]);const nB=eng.length;eng.push([[-67*kx,-124.6*ky],[-67*kx,-154*ky],[67*kx,-154*ky],[67*kx,-124.6*ky]]);
-    una("B1","Base",4,[add(rect(150*kx,320*ky,[0,0],16*k)),sub(rect(ranura,10*ky+.1,[0,-40*ky]),RAN),sub(rect(ranura,10*ky+.1,[0,76*ky]),RAN)],eng,false,[0,0,-grosor],X,Y,Z,[0,grosor],[0,0,-80*kz]).nt=nB;
+    una("B1","Base",9,[add(rect(150*kx,320*ky,[0,0],16*k)),sub(rect(ranura,10*ky+.1,[0,-40*ky]),RAN),sub(rect(ranura,10*ky+.1,[0,76*ky]),RAN)],eng,false,[0,0,-grosor],X,Y,Z,[0,grosor],[0,0,-80*kz]).nt=nB;
   }
+  // Cuadro para pared o mesa
+  if(cu){
+    const r=grosor/2,prof=18,xl=100*kx-r,ys=-182*ky,yi=198*ky,zf=-grosor-prof,ar=max(24*ky,24),yr=ys+r+5+ar/2,zr=zf+3+r,xp=55*kx,an=2*(100*kx-grosor),pl=[0,0,0],zc=-grosor-prof/2;
+    const yb=[-140*ky,-20*ky,100*ky],xb=[28*kx,-28*kx];
+    una("B2","Fondo",7,[add(rect(220*kx,400*ky,[0,8*ky],10*k)),...[-40,76].map(y=>sub(rect(ranura,14*ky+.1,[0,y*ky]),RAN)),...[xl,-xl].flatMap(x=>yb.map(y=>sub(rect(ranura,16*ky+.1,[x,y]),RAN))),...[ys,yi].flatMap(y=>xb.map(x=>sub(rect(16*kx+.1,ranura,[x,y]),RAN)))],letters("B2",6*k,[18*kx,3*k]),false,[0,0,-grosor],X,Y,Z,[0,grosor],[0,0,-85*kz],"base").pun=S.dif?puntos():null;
+    una("B3","Marco",8,[add(rect(220*kx,400*ky,[0,8*ky],10*k)),sub(rect(188*kx,368*ky,[0,8*ky],5*k))],letters("B3",4*k,[102*kx,2*k],true),true,pl,X,Y,Z,[0,grosor],[0,0,-58*kz],"base");
+    una("B4","Placa de nombre",6,[add(rect(100*kx,16*ky,[0,171*ky],4*k))],letters("B4",4*k,[40*kx,171*ky],true),true,pl,X,Y,Z,[0,grosor],[0,0,-58*kz],"base");
+    for(const m of [1,-1]){const q=una("B5","Lateral del cajón",8,[add(rect(394*ky,prof,[8*ky,zc])),...yb.map(y=>add(rect(16*ky,2*grosor,[y,-grosor]),ESP)),...[ys,yi].map(y=>sub(rect(ranura,8.1,[y,zc]),RAN)),sub(rect(14.1,ranura,[yr,zr]),RAN)],letters("B5",4,[40*ky,zc]),false,[m*xl,0,0],Y,Z,X,[-r,r],[m*35*kx,0,-135*kz],"base");q.rep="B5"}
+    const cabo=(c,nom,y,mas,ey)=>una(c,nom,8,[add(rect(an,prof,[0,zc])),add(rect(an+2*grosor,8,[0,zc]),ESP),...xb.map(x=>add(rect(16*kx,2*grosor,[x,-grosor]),ESP)),...mas],letters(c,4,[0,zc]),false,[0,y,0],X,Z,Y,[-r,r],[0,ey*ky,-135*kz],"base");
+    cabo("B6","Cabo de arriba",ys,[],-35);
+    cabo("B7","Cabo de abajo",yi,[...[xp,-xp].map(x=>sub(rect(ranura+.3,13.4,[x,-grosor-5.7]),RAN)),sub(rect(8,10,[0,zf],2))],35);
+    una("B8","Riel para colgar",8,[add(rect(an,ar,[0,yr])),add(rect(an+2*grosor,14,[0,yr]),ESP),...[60*kx,-60*kx].flatMap(x=>[sub(circle(4.5,[x,yr+5])),sub(rect(4.6,13.6,[x,yr+.5],2.3))])],letters("B8",5,[0,yr]),false,[0,0,zr-r],X,Y,Z,[0,grosor],[0,0,-175*kz],"base");
+    for(const y of [-40,76]){const q=una("B9","Cuña",9,[add(poly([[-16*k,-grosor],[16*k,-grosor],[16*k,-grosor-6.1*k],[-16*k,-grosor-3.9*k]].reverse(),.6*k))],letters("B9",2.4*k,[10*k,-grosor-2.8*k]),false,[0,y*ky,0],X,Z,Y,[-r,r],[45*kx,0,-120*kz],"base");q.rep="B9"}
+    if(S.b>1){
+      const c=cos(12*RAD),s=sin(12*RAD),mesa=(a,h)=>[208*ky-s*a-c*(h-14*k),-grosor-c*a+s*(h-14*k)],yh=yi+r+.6,o=mesa(76*ky,0);
+      const sil=[mesa(-46*ky,0),mesa(96*ky,0),mesa(96*ky,16*k),[yh,zf-5],[yh,-grosor-12.2],[133*ky,-grosor-12.2],[133*ky,-grosor-.2],[208*ky,-grosor-.2],[208*ky,grosor+.4],[196*ky,grosor+.4],[196*ky,grosor+.4+7*k],mesa(-46*ky,9*k)],es=[3*k,3*k,7*k,6*k,0,5,5,0,0,2*k,3*k,4*k];
+      for(const m of [1,-1]){const q=una("X2","Pie de mesa",8,[add(poly(sil,es)),sub(rect(ranura,13*k,mesa(76*ky,14.5*k),0,78*RAD),RAN)],letters("X2",4*k,mesa(40*ky,6*k)),false,[m*xp,0,0],Y,Z,X,[-r,r],[0,70*ky,0],"base");q.rep="X2"}
+      una("X3","Barra de los pies",8,[add(rect(150*kx,16*k,[0,8*k],3*k)),...[xp,-xp].map(x=>sub(rect(ranura,13*k,[x,1.5*k]),RAN))],letters("X3",5*k,[0,8*k]),false,[0,o[0],o[1]],X,[0,-c,s],[0,s,c],[-r,r],[0,110*ky,-20*kz],"base");
+    }
+  }
+  // Difuminado para grabar: puntos que crecen del centro al borde. No pisa ranuras, marco ni placa.
+  function puntos(){const o=[],p=max(3.6,4.6*k),lim=.46*p;for(let j=-Math.ceil(184*ky/(p*.866));j*p*.866<=184*ky;j++)for(let i=-Math.ceil(94*kx/p)-1;i*p<=94*kx+p;i++){const x=(i+(j&1)/2)*p,y=j*p*.866,t=Math.hypot(x/(112*kx),y/(205*ky)),q=min(1,max(0,(t-.32)/.68)),ra=lim*Math.pow(q,.75);
+    if(ra<.22||abs(x)+ra>93*kx||abs(y)+ra>183*ky||(abs(x)<51*kx+ra&&abs(y+8*ky-171*ky)<9*ky+ra)||(abs(x)<ranura/2+1+ra&&[-40,76].some(c=>abs(y+8*ky-c*ky)<8*ky+ra)))continue;o.push([x,y+8*ky,ra])}return o}
+  M.b=S.b||0;M.marco=[400*ky,220*kx];
   M.i={del:i_del,cola:i_cola,tra:i_tra,frente:i_frente,fondo:i_fondo,piso:i_piso,capas_del,capas_tra};
   const cache={};
   for(const p of pz){const l=p.rep&&cache[p.rep]||outline(p.fig);if(p.rep)cache[p.rep]=l;p.lz=l;for(const q of l)if(!q.E)q.E=elementos(q);delete p.fig;ubica(p)}
@@ -412,7 +444,7 @@ function ubica(p){const n=p.nt==null?p.eng.length:p.nt,T=p.eng.slice(0,n);if(!n)
   for(const e of [1,.85,.7,.55,.45]){let best=null;const st=Math.max(.6,(B[2]-B[0]+B[3]-B[1])/260);for(let y=B[1]+st;y<B[3];y+=st)for(let x=B[0]+st;x<B[2];x+=st){const d=Math.hypot(x-cx,y-cy);if(best&&d>=best[0])continue;if(!toca(p.lz,x-w*e-m,y-h*e-m,x+w*e+m,y+h*e+m))best=[d,x,y]}
     if(best){p.eng=[...T.map(l=>l.map(q=>[best[1]+(q[0]-cx)*e,best[2]+(q[1]-cy)*e])),...p.eng.slice(n)];return}}
   p.sinNum=true}
-function peine(g){const f=[add(rect(30,76,[0,0],2))],eng=[],d=[-.2,-.1,0,.1,.2],t=["-2","-1","0","+1","+2"];d.forEach((v,i)=>{const y=-28+14*i;f.push(sub(rect(16,g+v,[9,y]),"ranura"));eng.push(...letters(t[i],5,[-8,y]))});eng.push(...letters("X1",2.6,[-10,-35]));return {cod:"X1",nom:"Peine de prueba",tipo:"peine",zona:4,lz:outline(f).map(l=>({...l,E:elementos(l)})),eng,mir:false}}
+function peine(g){const f=[add(rect(30,76,[0,0],2))],eng=[],d=[-.2,-.1,0,.1,.2],t=["-2","-1","0","+1","+2"];d.forEach((v,i)=>{const y=-28+14*i;f.push(sub(rect(16,g+v,[9,y]),"ranura"));eng.push(...letters(t[i],5,[-8,y]))});eng.push(...letters("X1",2.6,[-10,-35]));return {cod:"X1",nom:"Peine de prueba",tipo:"peine",zona:9,lz:outline(f).map(l=>({...l,E:elementos(l)})),eng,mir:false}}
 // ----- Acomodo en láminas (cuadrícula de 1,5 mm) -----
 const CE=1.5,plano=(p,l)=>p.mir?l.map(q=>[-q[0],q[1]]):l;
 function mascara(ls,gap){ // celdas que toca la pieza, agrandadas por el espacio entre piezas
@@ -440,28 +472,33 @@ async function acomoda(lista,S,sigue=()=>true){const mg=4,NW=Math.floor((S.pw-2*
   return {hojas:hojas.map(h=>({w:S.pw,h:S.ph,p:h.p})),no}}
 const plano1=(p,q)=>p.mir?[-q[0],q[1]]:q;
 // Una pieza puesta en la lámina: mv lleva cada punto a su lugar
-function pieza(p,mv){return {p,lz:p.lz.map(l=>({p:l.p.map(mv),ext:l.area>0})),eng:p.eng.map(l=>l.map(mv)),corte:d=>p.lz.map(l=>({ext:l.area>0,E:pasa(corre(l.E,d/2),mv,p.mir)}))}}
+function pieza(p,mv){const u=p.cod==="B3";return {p,lz:p.lz.map(l=>({p:l.p.map(mv),ext:u||l.area>0})),eng:p.eng.map(l=>l.map(mv)),pun:(p.pun||[]).map(q=>[...mv(q),q[2]]),corte:d=>p.lz.map(l=>({ext:u||l.area>0,E:pasa(corre(l.E,d/2),mv,p.mir)}))}}
 function sola(p){const ls=p.lz.map(l=>plano(p,l.p)),b=bbox(ls),mv=q=>{const [x,y]=plano1(p,q);return [x-b[0]+4,y-b[1]+4]};return {w:b[2]-b[0]+8,h:b[3]-b[1]+8,p:[pieza(p,mv)]}}
 
 // ----- Archivos: círculos y arcos de verdad, con el corte (kerf) compensado -----
 const f2=v=>+v.toFixed(3);
-function svg(h,kerf,prev){const g=(id,c,t)=>`<g id="${id}" fill="none" stroke="${c}" stroke-width="${prev?.7:.1}">${t}</g>`;let e="",i="",g0="";
-  for(const q of h.p){for(const l of q.corte(prev?0:kerf)){const u=l.E[0],t=u.todo?`<circle cx="${corta(u.c[0])}" cy="${corta(h.h-u.c[1])}" r="${corta(u.r)}"/>`:`<path d="${prev?trazo(l.E,h.h):bez(l.E,h.h)}"/>`;l.ext?e+=t:i+=t}for(const l of q.eng)g0+=`<polyline points="${l.map(q=>f2(q[0])+","+f2(h.h-q[1])).join(" ")}"/>`}
-  return `<svg xmlns="http://www.w3.org/2000/svg" ${prev?'role="img" aria-label="Vista de la lámina"':`width="${f2(h.w)}mm" height="${f2(h.h)}mm"`} viewBox="0 0 ${f2(h.w)} ${f2(h.h)}">${g("GRABADO",prev?"#6b5d52":"#808080",g0)}${g("CORTE_INTERIOR",prev?"#1b4fd0":"#0000ff",i)}${g("CORTE_EXTERIOR",prev?"#d01b1b":"#ff0000",e)}</svg>`}
-function dxf(h,kerf,borde,suelto){const o=[],q=h.p.map(q=>q.corte(kerf));
+const orden=h=>[...h.p].sort((a,b)=>(a.p.cod==="B3")-(b.p.cod==="B3"));
+function svg(h,kerf,prev){const g=(id,c,t)=>`<g id="${id}" fill="none" stroke="${c}" stroke-width="${prev?.7:.1}">${t}</g>`;let e="",i="",g0="",d="";
+  for(const q of orden(h)){for(const l of q.corte(prev?0:kerf)){const u=l.E[0],t=u.todo?`<circle cx="${corta(u.c[0])}" cy="${corta(h.h-u.c[1])}" r="${corta(u.r)}"/>`:`<path d="${prev?trazo(l.E,h.h):bez(l.E,h.h)}"/>`;l.ext?e+=t:i+=t}for(const [x,y,r] of q.pun)d+=`<circle cx="${f2(x)}" cy="${f2(h.h-y)}" r="${f2(r)}"/>`;for(const l of q.eng)g0+=`<polyline points="${l.map(q=>f2(q[0])+","+f2(h.h-q[1])).join(" ")}"/>`}
+  return `<svg xmlns="http://www.w3.org/2000/svg" ${prev?'role="img" aria-label="Vista de la lámina"':`width="${f2(h.w)}mm" height="${f2(h.h)}mm"`} viewBox="0 0 ${f2(h.w)} ${f2(h.h)}">${d?`<g id="DIFUMINADO" fill="${prev?"#6b5d52":"#000000"}" stroke="none">${d}</g>`:""}${g("GRABADO",prev?"#6b5d52":"#808080",g0)}${g("CORTE_INTERIOR",prev?"#1b4fd0":"#0000ff",i)}${g("CORTE_EXTERIOR",prev?"#d01b1b":"#ff0000",e)}</svg>`}
+function dxf(h,kerf,borde,suelto){const o=[],q=orden(h).map(q=>q.corte(kerf));
   if(borde)o.push({capa:"HOJA",E:[[0,0],[h.w,0],[h.w,h.h],[0,h.h]].map((a,i,l)=>({a,b:l[(i+1)%4]}))});
+  for(const p of h.p)for(const [x,y,r] of p.pun)o.push({capa:"DIFUMINADO",E:[{c:[x,y],r,todo:1}]});
   for(const p of h.p)for(const l of p.eng)o.push({capa:"GRABADO",l});for(const p of q)for(const l of p)if(!l.ext)o.push({capa:"CORTE_INTERIOR",E:l.E});for(const p of q)for(const l of p)if(l.ext)o.push({capa:"CORTE_EXTERIOR",E:l.E});
-  return hojaDxf([["GRABADO",8],["CORTE_INTERIOR",5],["CORTE_EXTERIOR",1],...(borde?[["HOJA",9]]:[])],o,suelto)}
+  return hojaDxf([...(h.p.some(p=>p.pun.length)?[["DIFUMINADO",3]]:[]),["GRABADO",8],["CORTE_INTERIOR",5],["CORTE_EXTERIOR",1],...(borde?[["HOJA",9]]:[])],o,suelto)}
 
-const $=s=>document.querySelector(s),NOM=["Rojo","Plata","Azul noche","Naranja","Verde"];
-const PIN=[["#c4201d","#f1e6cf","#e2a320","#2f2d2e"],["#b9bfc4","#f4f5f3","#2aa38b","#2a2d31"],["#1f2d5c","#d8402f","#f0b92d","#596070"],["#f07d1a","#2b8fd0","#f7f2e6","#2e2f33"],["#14654f","#ece2c8","#d58a3c","#2b2f2e"]];
-const PN=[["Rojo","Crema","Mostaza","Grafito"],["Gris plata","Blanco","Jade","Grafito"],["Azul noche","Rojo","Amarillo","Gris acero"],["Naranja","Celeste","Crema","Grafito"],["Verde","Marfil","Cobre","Grafito"]];
-const BASE="#b98a57",INI={forma:0,L:300,rx:1,rz:1,cand:true,g:3,sep:3,j:0,kerf:.15,pw:600,ph:400,hol:3,pc:false,uni:false,col:{}};
+const $=s=>document.querySelector(s),NOM=["Rojo", "Plata", "Azul noche", "Naranja", "Verde", "Azul", "Blanco", "Blanco y rojo", "Titanio", "Celeste y rosa", "Blanco y negro"];
+const PIN=[["#c4201d", "#f1e6cf", "#e2a320", "#2f2d2e"], ["#25282b", "#b9c0c6", "#17b39a", "#4a4f55"], ["#14203d", "#2f4a80", "#d8402f", "#f0b92d", "#525b6b"], ["#f07d1a", "#2b8fd0", "#f7f2e6", "#2e2f33"], ["#14654f", "#ece2c8", "#d58a3c", "#2b2f2e"], ["#1f62d8", "#14264f", "#f2f4f5", "#2a2c30"], ["#f3f3ef", "#2350b8", "#d5322c", "#f2c230", "#33363b"], ["#f1f0ec", "#cf2127", "#26272a", "#8b9096"], ["#8d9092", "#d3202b", "#26282a", "#c9cdd0"], ["#1f78d6", "#f070a8", "#8fd0f0", "#26282c"], ["#f2f2f0", "#232427", "#7d8287", "#c6cacd"]];
+const PN=[["Rojo", "Crema", "Mostaza", "Grafito"], ["Negro", "Plata", "Verde agua", "Gris oscuro"], ["Azul noche", "Azul medio", "Rojo", "Amarillo", "Gris acero"], ["Naranja", "Celeste", "Crema", "Grafito"], ["Verde", "Marfil", "Cobre", "Grafito"], ["Azul", "Azul marino", "Blanco", "Negro"], ["Blanco", "Azul", "Rojo", "Amarillo", "Grafito"], ["Blanco", "Rojo", "Negro", "Gris"], ["Gris titanio", "Rojo", "Negro", "Plata"], ["Azul", "Rosa", "Celeste", "Negro"], ["Blanco", "Negro", "Gris", "Plata"]];
+// Fondo difuminado de cada versión: centro y borde
+const FON=[["#e8604e", "#3d0a0d"], ["#3fc4ae", "#06302b"], ["#4a6cc0", "#080f24"], ["#5b5f66", "#0f1012"], ["#4fae90", "#062a20"], ["#8db8f5", "#0a1c4a"], ["#7397ea", "#0d1d4d"], ["#a9adb3", "#1c1d20"], ["#e2574f", "#3a0a0e"], ["#f7a3c8", "#7a1f52"], ["#c3c8cd", "#2a2d31"]];
+const BASE="#b98a57",OSC="#26282b",PLA="#f1e6cf",INI={forma:0,b:1,dif:false,fon:{},L:300,rx:1,rz:1,cand:true,g:3,sep:3,j:0,kerf:.15,pw:600,ph:400,hol:3,pc:false,uni:false,col:{}};
 let S={...INI},A,ex=0,enc=true,sel=-1,LAM=null,tab="auto";
 try{Object.assign(S,JSON.parse(localStorage.getItem("f1laminas")||"{}"))}catch(e){}
 const guarda=()=>{try{localStorage.setItem("f1laminas",JSON.stringify(S))}catch(e){}};
 const f1=(v,d=1)=>(+v.toFixed(d)).toString().replace(".",",");
-const pint=z=>z===4?BASE:(S.col[S.forma]||[])[z]||PIN[S.forma][z];
+const fondo=()=>(S.fon||{})[S.forma]||FON[S.forma];
+const pint=z=>z===9?BASE:z===8?OSC:z===7?fondo()[0]:z===6?PLA:(S.col[S.forma]||[])[z]||PIN[S.forma][z]||BASE;
 
 // ----- Casillas -----
 const CAS={
@@ -516,7 +553,7 @@ function dibujo(p,op={}){const b0=bbox(p.lz.map(l=>l.p)),vt=op.g&&(b0[2]-b0[0])>
   const hex=pint(p.zona),osc=lum(hex)<.45;
   s+=`<path d="${r[0]}" stroke="#ff6a22" fill="none" stroke-linecap="round" stroke-width="${gr}"/><path d="${r[1]}" stroke="#12a8a2" fill="none" stroke-linecap="round" stroke-width="${gr}"/><path d="${p.eng.map(l=>dd(plano(p,l))).join("")}" fill="none" stroke="${osc?"#fff":"#5b4f46"}" stroke-width="${op.g?g/220:g/120}" stroke-linecap="round" stroke-linejoin="round"/></svg>`;return s}
 const lum=h=>{const n=parseInt(h.slice(1),16);return((n>>16)*.3+(n>>8&255)*.59+(n&255)*.11)/255};
-const FIL=[["Todas",()=>1],["Costillas",p=>p.tipo==="costilla"],["Espina, piso y base",p=>/^(E|P|B|H)/.test(p.cod)],["Alerones y aletas",p=>/^(A|D|S|F)/.test(p.cod)],["Ruedas",p=>p.tipo==="rueda"],["Peine",p=>p.tipo==="peine"]];let fi=0,UN=[];
+const FIL=[["Todas",()=>1],["Costillas",p=>p.tipo==="costilla"],["Espina, piso y halo",p=>/^(E|P|H)/.test(p.cod)],["Alerones y aletas",p=>/^(A|D|S|F)/.test(p.cod)],["Ruedas",p=>p.tipo==="rueda"],["Base o cuadro",p=>p.tipo==="base"||p.cod==="B1"],["Peine",p=>p.tipo==="peine"]];let fi=0,UN=[];
 function unicas(){const m=new Map();for(const p of [...A.pz,X1]){const o=m.get(p.cod);if(o)o.c++;else m.set(p.cod,{p,c:1})}return [...m.values()]}
 let X1;
 function piezas(){UN=unicas().filter(u=>FIL[fi][1](u.p));$("#pt").textContent=A.pz.length+" piezas numeradas";
@@ -524,25 +561,30 @@ function piezas(){UN=unicas().filter(u=>FIL[fi][1](u.p));$("#pt").textContent=A.
   $("#rej").innerHTML=UN.map(u=>`<button aria-label="${u.p.nom}">${dibujo(u.p)}<span>${u.p.cod}<em>${u.c>1?"×"+u.c:""}</em></span></button>`).join("");[...$("#rej").children].forEach((b,i)=>b.onclick=()=>detalle(i))}
 function detalle(i){const u=UN[i],p=u.p,b=bbox(p.lz.map(l=>l.p));marca(A.pz.indexOf(p));
   const rs=p.lz.reduce((a,l)=>{for(let q=0;q<l.t.length;q++)if(l.t[q]==="ranura"&&l.t[(q+l.t.length-1)%l.t.length]!=="ranura")a++;if(l.t.every(t=>t==="ranura"))a++;return a},0);
-  $("#det").innerHTML=`<h2>${p.cod} · ${p.nom}</h2>${dibujo(p,{m:3,g:1})}<p>${f1(b[2]-b[0])} × ${f1(b[3]-b[1])} mm${u.c>1?` · corta ${u.c} iguales`:""}<br>${p.zona===4?"MDF natural":"Pintura: "+nomP(p.zona)}${rs&&p.tipo!=="peine"?` · ${rs} ranura${rs>1?"s":""} de ${f1(A.M.g+S.j,2)} mm`:""}</p><div class="ley"><span><i style="background:var(--ran)"></i>Ranura</span><span><i style="background:var(--esp)"></i>Espiga</span></div><div class="fila"><button class="bot" data-m="-1">Anterior</button><button class="bot" data-m="1">Siguiente</button></div><div class="fila" style="margin-top:8px"><button class="bot" data-f="dxf">DXF</button><button class="bot" data-f="svg">SVG</button><button class="bot pri" data-c>Cerrar</button></div>`;
+  $("#det").innerHTML=`<h2>${p.cod} · ${p.nom}</h2>${dibujo(p,{m:3,g:1})}<p>${f1(b[2]-b[0])} × ${f1(b[3]-b[1])} mm${u.c>1?` · corta ${u.c} iguales`:""}<br>${p.zona===9?"MDF natural":"Pintura: "+nomP(p.zona)}${rs&&p.tipo!=="peine"?` · ${rs} ranura${rs>1?"s":""} de ${f1(A.M.g+S.j,2)} mm`:""}</p><div class="ley"><span><i style="background:var(--ran)"></i>Ranura</span><span><i style="background:var(--esp)"></i>Espiga</span></div><div class="fila"><button class="bot" data-m="-1">Anterior</button><button class="bot" data-m="1">Siguiente</button></div><div class="fila" style="margin-top:8px"><button class="bot" data-f="dxf">DXF</button><button class="bot" data-f="svg">SVG</button><button class="bot pri" data-c>Cerrar</button></div>`;
   const D=$("#dlg");if(!D.open)D.showModal();D.querySelectorAll("[data-m]").forEach(q=>q.onclick=()=>detalle((i+ +q.dataset.m+UN.length)%UN.length));D.querySelector("[data-c]").onclick=()=>D.close();
   D.querySelectorAll("[data-f]").forEach(q=>q.onclick=()=>{const h=sola(p);D.close();ir("cortar");baja(nombre("pieza "+p.cod,q.dataset.f),q.dataset.f==="dxf"?dxf(h,S.kerf,0,!S.uni):svg(h,S.kerf),1)})}
-const nomP=z=>((S.col[S.forma]||[])[z]?"tu color":PN[S.forma][z].toLowerCase());
+const nomP=z=>z===9?"MDF natural":z===8?"negro":z===7?"difuminado":z===6?"crema o MDF natural":((S.col[S.forma]||[])[z]?"tu color":PN[S.forma][z].toLowerCase());
 function autos(){$("#autos").innerHTML=NOM.map((n,i)=>`<button aria-pressed="${i===S.forma}"><i>${PIN[i].map((c,z)=>`<b style="background:${(S.col[i]||[])[z]||c}"></b>`).join("")}</i>${n}</button>`).join("");[...$("#autos").children].forEach((b,i)=>b.onclick=()=>{S.forma=i;todo()});
   const c=pint(0);document.documentElement.style.setProperty("--c1",c);document.documentElement.style.setProperty("--sobre",lum(c)>.6?"#2b2420":"#fff");
-  const I=A.M.i,n=A.M.n,Z=[[0,`Costillas ${I.del+1} a ${I.cola}, D1, D2, S1 y S2`],[1,`Costillas 1 a ${I.del}, A3 y A4`],[2,"H1, A2, T1, T2 y F1 a F4"],[3,`Costillas ${I.cola+1} a ${n}, E1, P1, R1, R2, A1 y A5`]];
+  const I=A.M.i,n=A.M.n,zo=ZM[S.forma],ra=[["morro",1,I.del],["centro",I.del+1,I.cola],["cola",I.cola+1,n]],Z=PIN[S.forma].map((_,z)=>{const c=[...new Set(A.pz.filter(p=>p.zona===z&&p.tipo!=="costilla").map(p=>p.cod))],r=[];for(const [q,x,y] of ra)if(zo[q]===z){const u=r[r.length-1];if(u&&u[1]===x-1)u[1]=y;else r.push([x,y])}return [z,[r.length?"Costillas "+r.map(q=>q.join(" a ")).join(" y "):"",c.join(", ")].filter(Boolean).join(", ")]}).filter(q=>q[1]);
   $("#pint").innerHTML=Z.map(([z,t])=>`<div class="pint"><input type="color" value="${pint(z)}" aria-label="Pintura ${z+1}"><div><b>${z+1}. ${(S.col[S.forma]||[])[z]?"Tu color":PN[S.forma][z]}</b><span>${t}</span></div></div>`).join("")+((S.col[S.forma]||[]).some(Boolean)?'<button class="bot" id="pinr">Volver a las pinturas de fábrica</button>':"");
-  $("#pint").querySelectorAll("input").forEach((q,z)=>q.onchange=()=>{(S.col[S.forma]=S.col[S.forma]||[])[z]=q.value;guarda();autos();resumen();pinta();if(tab==="piezas")piezas()});if($("#pinr"))$("#pinr").onclick=()=>{delete S.col[S.forma];guarda();autos();pinta()}}
-function resumen(){const M=A.M,kg=A.pz.reduce((a,p)=>a+p.lz.reduce((s,l)=>s+l.area,0),0)*M.g*7.5e-7;$("#rs").innerHTML=`${NOM[S.forma]} · ${f1(M.largo)} × ${f1(M.ancho)} × ${f1(M.alto)} mm<br>${A.pz.length} piezas · ${M.n} costillas · ${Math.round(kg*1000)} g`}
+  $("#pint").querySelectorAll("input").forEach((q,i)=>q.onchange=()=>{(S.col[S.forma]=S.col[S.forma]||[])[Z[i][0]]=q.value;guarda();autos();resumen();pinta();if(tab==="piezas")piezas()});if($("#pinr"))$("#pinr").onclick=()=>{delete S.col[S.forma];guarda();autos();pinta()}}
+// ----- Base o cuadro -----
+const BT=[["Sencilla","Una placa plana para poner el auto en una repisa."],["Cuadro de pared","Fondo difuminado, marco, placa para un nombre y dos ojos para colgarlo. El auto se traba por detrás con cuñas."],["Cuadro de mesa","El mismo cuadro con dos pies y una barra quitables. También se puede colgar."]];
+function bases(){$("#bas").innerHTML=BT.map((t,i)=>`<button class="bot" aria-pressed="${i===S.b}">${t[0]}</button>`).join("");[...$("#bas").children].forEach((b,i)=>{b.classList.toggle("pri",i===S.b);b.onclick=()=>{S.b=i;vista();todo()}});$("#bast").textContent=BT[S.b][1]+(S.b?` Mide ${f1(A.M.marco[0])} × ${f1(A.M.marco[1])} mm.`:"");
+  $("#fon").hidden=!S.b;$("#pos").hidden=!S.b;$("#pos").textContent=pose?"Acostar":"Parar";$("#res").classList.toggle("par",!!pose);$("#dif").checked=S.dif;$("#difc").hidden=!S.b;const c=fondo();$("#fon").querySelectorAll("input").forEach((q,i)=>{q.value=c[i];q.onchange=()=>{const n=[...fondo()];n[i]=q.value;S.fon={...S.fon,[S.forma]:n};guarda();bases();pinta()}})}
+$("#pos").onclick=()=>{vista(!pose);bases();pinta()};$("#dif").onchange=e=>{S.dif=e.target.checked;todo()};
+function resumen(){const M=A.M,kg=A.pz.reduce((a,p)=>a+p.lz.reduce((s,l)=>s+l.area,0),0)*M.g*7.5e-7;$("#rs").innerHTML=`${NOM[S.forma]} · ${f1(M.largo)} × ${f1(M.ancho)} × ${f1(M.alto)} mm<br>${S.b?"Con cuadro · ":""}${A.pz.length} piezas · ${M.n} costillas · ${Math.round(kg*1000)} g`}
 
 // ----- Láminas -----
 let tk=0;
 let lt;
 function pedirLam(){LAM=null;clearTimeout(lt);tk++;if(tab!=="cortar")return;$("#lams").innerHTML='<p class="s">Acomodando las piezas…</p>';$("#lt").textContent="3. Láminas para cortar";$("#zip").disabled=true;lt=setTimeout(hazLam,250)}
-async function hazLam(){const mio=++tk,g=S.pc?[0,1,2,3,4].map(z=>[z,A.pz.filter(p=>p.zona===z)]):[[-1,A.pz]],hs=[],no=[];
+async function hazLam(){const mio=++tk,g=S.pc?[...new Set(A.pz.map(p=>p.zona))].sort().map(z=>[z,A.pz.filter(p=>p.zona===z)]):[[-1,A.pz]],hs=[],no=[];
   for(const [z,l] of g){const r=await acomoda(l,S,()=>mio===tk);if(!r)return;r.hojas.forEach(h=>h.z=z);hs.push(...r.hojas);no.push(...r.no)}
   LAM={hs,no};$("#lt").textContent=`3. ${hs.length} lámina${hs.length>1?"s":""} para cortar`;$("#zip").disabled=!!no.length;
-  $("#lams").innerHTML=(no.length?`<div class="lam" style="background:#fff1da">No cabe${no.length>1?"n":""} en tu lámina: ${[...new Set(no.map(p=>p.cod))].join(", ")}. Usa una lámina más grande o un auto más chico.</div>`:"")+hs.map((h,i)=>`<div class="lam"><b>Lámina ${i+1}${h.z>=0?" · "+(h.z===4?"MDF natural":PN[S.forma][h.z]):""} · ${h.p.length} piezas</b>${svg(h,0,1)}<div class="fila"><button class="bot" data-i="${i}" data-f="dxf">DXF</button><button class="bot" data-i="${i}" data-f="svg">SVG</button></div></div>`).join("");
+  $("#lams").innerHTML=(no.length?`<div class="lam" style="background:#fff1da">No cabe${no.length>1?"n":""} en tu lámina: ${[...new Set(no.map(p=>p.cod))].join(", ")}. Usa una lámina más grande o un auto más chico.</div>`:"")+hs.map((h,i)=>`<div class="lam"><b>Lámina ${i+1}${h.z>=0?" · "+(h.z>5?nomP(h.z):PN[S.forma][h.z]):""} · ${h.p.length} piezas</b>${svg(h,0,1)}<div class="fila"><button class="bot" data-i="${i}" data-f="dxf">DXF</button><button class="bot" data-i="${i}" data-f="svg">SVG</button></div></div>`).join("");
   $("#lams").querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{const h=LAM.hs[b.dataset.i],f=b.dataset.f;baja(nombre("lamina "+(+b.dataset.i+1),f),f==="dxf"?dxf(h,S.kerf,0,!S.uni):svg(h,S.kerf),1)})}
 
 // ----- Archivos -----
@@ -560,16 +602,19 @@ function baja(n,t,txt){if(A.pz.some(p=>p.lz.bad)){nota="";avisos();ir("auto");re
 $("#comp").onclick=()=>navigator.share({files:[new File([ult.b],ult.n,{type:ult.b.type})]}).catch(()=>{});
 $("#copi").onclick=async()=>{const t=$("#caet");try{await navigator.clipboard.writeText(t.value)}catch(e){t.focus();t.select();t.setSelectionRange(0,t.value.length);try{document.execCommand("copy")}catch(e){}}$("#copi").textContent="Copiado";setTimeout(()=>$("#copi").textContent="Copiar texto",1800)};
 $("#zip").onclick=()=>{if(!LAM)return;const f=[],h=sola(X1);LAM.hs.forEach((q,i)=>f.push([nombre("lamina "+(i+1),"dxf"),dxf(q,S.kerf,0,!S.uni)],[nombre("lamina "+(i+1),"svg"),svg(q,S.kerf)]));f.push([nombre("peine de prueba","dxf"),dxf(h,S.kerf,0,!S.uni)],[nombre("peine de prueba","svg"),svg(h,S.kerf)]);
-  f.push([nombre("lista de piezas","csv"),"\ufeffPieza;Nombre;Cantidad;Pintura;Ancho mm;Alto mm\r\n"+unicas().map(u=>{const b=bbox(u.p.lz.map(l=>l.p));return [u.p.cod,u.p.nom,u.c,u.p.zona===4?"MDF natural":nomP(u.p.zona),f1(b[2]-b[0]),f1(b[3]-b[1])].join(";")}).join("\r\n")]);baja(nombre("completo","zip"),zip(f))};
+  f.push([nombre("lista de piezas","csv"),"\ufeffPieza;Nombre;Cantidad;Pintura;Ancho mm;Alto mm\r\n"+unicas().map(u=>{const b=bbox(u.p.lz.map(l=>l.p));return [u.p.cod,u.p.nom,u.c,nomP(u.p.zona),f1(b[2]-b[0]),f1(b[3]-b[1])].join(";")}).join("\r\n")]);baja(nombre("completo","zip"),zip(f))};
 function corte(){const d=[-.2,-.1,0,.1,.2];$("#pein").innerHTML=d.map((v,i)=>`<button class="bot" style="padding:0;flex:1" aria-pressed="${Math.abs(S.j-v)<.001}">${["−2","−1","0","+1","+2"][i]}</button>`).join("");[...$("#pein").children].forEach((b,i)=>{if(Math.abs(S.j-d[i])<.001)b.classList.add("pri");b.onclick=()=>pone("j",d[i])});
   $("#peint").textContent=`Ahora las ranuras miden ${f1(A.M.g+S.j,2)} mm para una lámina de ${f1(A.M.g,2)} mm. Corta el peine con el mismo ajuste de kerf que usarás para el auto.`;
   $("#peid").innerHTML='<button class="bot">Peine en DXF</button><button class="bot">Peine en SVG</button>';[...$("#peid").children].forEach((b,i)=>b.onclick=()=>baja(nombre("peine de prueba",i?"svg":"dxf"),i?svg(sola(X1),S.kerf):dxf(sola(X1),S.kerf,0,!S.uni),1));
   $("#pc").checked=S.pc;const I=A.M.i,n=A.M.n;
-  $("#arm").innerHTML=["Pinta las piezas por color y deja secar.","Mete las patas de la espina E1 en el piso P1. El código de P1 va hacia abajo.","Pon las aletas F1 a F4 en el piso: impares a la derecha, pares a la izquierda, mirando el auto de frente.",`Baja las costillas 1 a ${n} sobre la espina, en orden. El número mira hacia el morro.`,`Encaja el halo H1: una espiga en la costilla ${I.frente+1} y dos en la ${I.fondo+1}.`,"Sube el alerón A1 por debajo del morro. Pasa el flap A2 y cierra con las placas D1 y D2.","Mete la viga A5 desde atrás. Pon A3 y A4 y cierra con las placas S1 y S2.",`En la costilla ${I.del+1} ensarta ${I.capas_del-1} discos R1 por lado y la tapa T1. En la ${I.tra+1}, ${I.capas_tra-1} discos R2 y la tapa T2.`,"Clava el auto en la base B1. Pon una gota de cola blanca donde quede flojo."].map(t=>`<li>${t}</li>`).join("")}
+  $("#arm").innerHTML=["Pinta las piezas por color y deja secar.","Mete las patas de la espina E1 en el piso P1. El código de P1 va hacia abajo.","Pon las aletas F1 a F4 en el piso: impares a la derecha, pares a la izquierda, mirando el auto de frente.",`Baja las costillas 1 a ${n} sobre la espina, en orden. El número mira hacia el morro.`,`Encaja el halo H1: una espiga en la costilla ${I.frente+1} y dos en la ${I.fondo+1}.`,"Sube el alerón A1 por debajo del morro. Pasa el flap A2 y cierra con las placas D1 y D2.","Mete la viga A5 desde atrás. Pon A3 y A4 y cierra con las placas S1 y S2.",`En la costilla ${I.del+1} ensarta ${I.capas_del-1} discos R1 por lado y la tapa T1. En la ${I.tra+1}, ${I.capas_tra-1} discos R2 y la tapa T2.`,...(S.b?["Arma el cajón: B6 arriba, B7 abajo y el riel B8 junto a B6, con los ojos hacia arriba. Las puntas entran en los laterales B5.","Pega el cajón detrás del fondo B2: sus espigas pasan por las ranuras del borde. Pega encima el marco B3, que las tapa, y la placa B4 abajo. Deja secar toda la noche.","Pasa las patas del auto por el fondo, con el morro hacia el riel, y traba cada una por detrás con una cuña B9. Sin las cuñas no lo cuelgues.",`Para la pared: dos tornillos de 4 mm a nivel, a ${f1(120*A.M.kx)} mm uno del otro y con la cabeza a ${f1(A.M.g+5)} mm de la pared. Usa tacos para tu tipo de pared y tira suave para comprobar que trabó.`,...(S.b>1?["Para la mesa: cruza los pies X2 con la barra X3 y baja el cuadro sobre ellos. Los brazos entran por las ranuras de B7."]:[]),"Luz opcional: una tira LED de 5 V, de hasta 8 mm de ancho, va por fuera del cajón, bajo el borde del fondo. El cable sale por B7."]:["Clava el auto en la base B1. Pon una gota de cola blanca donde quede flojo."])].map(t=>`<li>${t}</li>`).join("")}
 
 // ----- 3D -----
 const cv=$("#gl"),gl=cv.getContext("webgl",{antialias:true,alpha:true,preserveDrawingBuffer:false});
-let yaw=-.85,pit=.42,zoom=1,pan=[0,0],R={},cola=0;
+let yaw=-.85,pit=.42,zoom=1,pan=[0,0],R={},cola=0,pose=0;
+// Con cuadro, el auto se muestra parado: el morro arriba. En la mesa se inclina 12 grados.
+const giro3=(v)=>{if(!pose)return v;const a=S.b===2?Math.PI/15:0,c=Math.cos(a),s=Math.sin(a);return [-v[0],-v[2]*c-v[1]*s,-v[1]*c+v[2]*s]};
+function vista(p=S.b>0){pose=p?1:0;yaw=pose?-.5:-.85;pit=pose?.13:.42;zoom=1;pan=[0,0]}
 const cr=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
 function triang(lz){ // une los huecos al borde y recorta orejas
   let P=lz.filter(l=>l.area>0).sort((a,b)=>b.area-a.area)[0].p.slice();const H=lz.filter(l=>l.area<0).map(l=>l.p).map(l=>{let i=0;for(let q=1;q<l.length;q++)if(l[q][0]>l[i][0])i=q;return {l,i,x:l[i][0]}}).sort((a,b)=>b.x-a.x);
@@ -594,20 +639,21 @@ function malla(p,bw){const V=[],[w0,w1]=p.w,t=triang(p.lz),v=(q,w,n,c)=>V.push(q
   const E=[];for(const l of p.lz)for(let i=0;i<l.p.length;i++){const a=l.p[i],b=l.p[(i+1)%l.p.length];E.push(a[0],a[1],w1,b[0],b[1],w1,a[0],a[1],w0,b[0],b[1],w0)}
   for(const l of p.eng)for(let i=0;i+1<l.length;i++){const w=p.w1num?w1:w0;E.push(l[i][0],l[i][1],w,l[i+1][0],l[i+1][1],w)}
   const B=d=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);return b};return {v:B(V),n:V.length/7,e:B(E),m:E.length/3}}
-const VS="attribute vec3 p;attribute vec3 n;attribute float c;uniform mat4 vp;uniform mat3 m;uniform vec3 o;varying vec3 vn;varying float vc;void main(){vn=m*n;vc=c;gl_Position=vp*vec4(m*p+o,1.);}",FS="precision mediump float;varying vec3 vn;varying float vc;uniform vec4 col;uniform float md;uniform float en;void main(){if(md>.5){gl_FragColor=col;return;}vec3 n=normalize(vn);float l=.5+.42*max(0.,dot(n,normalize(vec3(-.45,-.6,.8))))+.16*max(0.,dot(n,normalize(vec3(.8,.3,.3))))+.12*n.z;vec3 b=col.rgb;if(vc>.5)b=mix(b,vec3(.30,.2,.13),.13);if(en>.5&&vc>1.5)b=vc>2.5?vec3(.05,.62,.6):vec3(.98,.38,.1);else if(vc>1.5&&en<.5)b=col.rgb*.97;gl_FragColor=vec4(b*l,1.);}";
+const VS="attribute vec3 p;attribute vec3 n;attribute float c;uniform mat4 vp;uniform mat3 m;uniform vec3 o;varying vec3 vn;varying float vc;varying vec3 vq;void main(){vn=m*n;vc=c;vq=vec3(p.xy,n.z);gl_Position=vp*vec4(m*p+o,1.);}",FS="precision mediump float;varying vec3 vn;varying float vc;varying vec3 vq;uniform vec4 gr;uniform vec4 c2;uniform vec4 col;uniform float md;uniform float en;void main(){if(md>.5){gl_FragColor=col;return;}vec3 n=normalize(vn);float l=.5+.42*max(0.,dot(n,normalize(vec3(-.45,-.6,.8))))+.16*max(0.,dot(n,normalize(vec3(.8,.3,.3))))+.12*n.z;vec3 b=col.rgb;if(gr.z>0.&&vq.z>.5){float t=clamp(length((vq.xy-gr.xy)/gr.zw)-.12,0.,1.);b=mix(b,c2.rgb,pow(t,.85));}if(vc>.5)b=mix(b,vec3(.30,.2,.13),.13);if(en>.5&&vc>1.5)b=vc>2.5?vec3(.05,.62,.6):vec3(.98,.38,.1);else if(vc>1.5&&en<.5)b=col.rgb*.97;gl_FragColor=vec4(b*l,1.);}";
 let pr,U={};
-if(gl){const sh=(t,s)=>{const q=gl.createShader(t);gl.shaderSource(q,s);gl.compileShader(q);return q};pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.bindAttribLocation(pr,0,"p");gl.linkProgram(pr);gl.useProgram(pr);for(const u of ["vp","m","o","col","md","en"])U[u]=gl.getUniformLocation(pr,u);U.n=gl.getAttribLocation(pr,"n");U.c=gl.getAttribLocation(pr,"c");cv.addEventListener("webglcontextlost",e=>{e.preventDefault()});cv.addEventListener("webglcontextrestored",()=>location.reload())}
+if(gl){const sh=(t,s)=>{const q=gl.createShader(t);gl.shaderSource(q,s);gl.compileShader(q);return q};pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.bindAttribLocation(pr,0,"p");gl.linkProgram(pr);gl.useProgram(pr);for(const u of ["vp","m","o","col","md","en","gr","c2"])U[u]=gl.getUniformLocation(pr,u);U.n=gl.getAttribLocation(pr,"n");U.c=gl.getAttribLocation(pr,"c");cv.addEventListener("webglcontextlost",e=>{e.preventDefault()});cv.addEventListener("webglcontextrestored",()=>location.reload())}
 else{$("#vista").insertAdjacentHTML("beforeend",'<p style="position:absolute;top:40%;left:20px;right:20px;text-align:center">Este navegador no muestra 3D. Las piezas y los archivos de corte sí funcionan.</p>')}
 function mallas(){if(!gl)return;for(const m of new Set(Object.values(R))){gl.deleteBuffer(m.v);gl.deleteBuffer(m.e)}R={};const bw=.9*Math.min(A.M.kx,A.M.kz);
-  A.pz.forEach((p,i)=>{p.w1num=p.cod==="E1"||p.cod==="B1"||(/^[DSF]/.test(p.cod)&&!p.mir);const k=p.rep||i;R[i]=p.rep&&R["_"+k]||malla(p,bw);if(p.rep)R["_"+k]=R[i]})}
-function cam(){const W=cv.width,H=cv.height,as=W/H,M=A.M,f=1/Math.tan(.36),D=Math.max(M.largo*(1+ex*.5)*.95/Math.min(1,as*.95)*.5+80,(M.alto*(1+ex*.85))*2)*2.05*zoom*(as<1.05?1.3:1.06),T=[0,0,M.alto*(.3+ex*.42)];
+  A.pz.forEach((p,i)=>{p.w1num=p.cod==="E1"||/^(B1|B2|B5|B8|X2)/.test(p.cod)||(/^[DSF]/.test(p.cod)&&!p.mir);const k=p.rep||i;R[i]=p.rep&&R["_"+k]||malla(p,bw);if(p.rep)R["_"+k]=R[i]})}
+function cam(){const W=cv.width,H=cv.height,as=W/H,M=A.M,f=1/Math.tan(.36),D=pose?Math.max(M.marco[0]*(1+ex*.35),M.marco[1]*1.5*(1+ex*.5)/as)*1.9*zoom:(S.b?1.22:1)*Math.max(M.largo*(1+ex*.5)*.95/Math.min(1,as*.95)*.5+80,(M.alto*(1+ex*.85))*2)*2.05*zoom*(as<1.05?1.3:1.06),T=pose?[0,0,0]:[0,0,M.alto*(S.b?ex*.1:.3+ex*.42)];
   const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pit),sp=Math.sin(pit),z=[sy*cp,-cy*cp,sp],x=[cy,sy,0],y=[-sy*sp,cy*sp,cp];T[0]-=x[0]*pan[0]*D+y[0]*pan[1]*D;T[1]-=x[1]*pan[0]*D+y[1]*pan[1]*D;T[2]-=y[2]*pan[1]*D;
   const e=[T[0]+z[0]*D,T[1]+z[1]*D,T[2]+z[2]*D],d=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],n=D*.05,q=D*6,a=(q+n)/(n-q),b=2*q*n/(n-q),fx=f/as;
-  const v=[[x[0],y[0],z[0]],[x[1],y[1],z[1]],[x[2],y[2],z[2]],[-d(x,e),-d(y,e),-d(z,e)]],o=[];const off=.06;for(let c=0;c<4;c++){const [X,Y,Z]=v[c]; o.push(fx*X,f*Y-off*Z,a*Z+(c===3?b:0),-Z)}return o}
+  const v=[[x[0],y[0],z[0]],[x[1],y[1],z[1]],[x[2],y[2],z[2]],[-d(x,e),-d(y,e),-d(z,e)]],o=[];const off=pose?.12:.06,ox=pose?.1:0;for(let c=0;c<4;c++){const [X,Y,Z]=v[c]; o.push(fx*X-ox*Z,f*Y-off*Z,a*Z+(c===3?b:0),-Z)}return o}
 let fb=null;
 function escena(pick){const dpr=Math.min(2,devicePixelRatio||1),w=Math.round(cv.clientWidth*dpr),h=Math.round(cv.clientHeight*dpr);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.uniformMatrix4fv(U.vp,false,new Float32Array(cam()));gl.uniform1f(U.en,enc?1:0);
   const hx=c=>{const n=parseInt(c.slice(1),16);return [(n>>16)/255,(n>>8&255)/255,(n&255)/255]},e=ex*ex*(3-2*ex);
-  A.pz.forEach((p,i)=>{const r=R[i],on=sel<0||sel===i;gl.uniformMatrix3fv(U.m,false,new Float32Array([...p.U,...p.V,...p.N]));gl.uniform3f(U.o,p.O[0]+p.ex[0]*e,p.O[1]+p.ex[1]*e,p.O[2]+p.ex[2]*e);
+  A.pz.forEach((p,i)=>{const r=R[i],on=sel<0||sel===i;gl.uniformMatrix3fv(U.m,false,new Float32Array([...giro3(p.U),...giro3(p.V),...giro3(p.N)]));{const c=pose?[0,8*A.M.ky,20*A.M.kz]:[0,0,0];gl.uniform3f(U.o,...giro3([0,1,2].map(q=>p.O[q]+p.ex[q]*e-c[q])))}
+    if(p.zona===7&&!pick&&on){const c=hx(fondo()[1]);gl.uniform4f(U.gr,0,8*A.M.ky,112*A.M.kx,205*A.M.ky);gl.uniform4f(U.c2,...c,1)}else gl.uniform4f(U.gr,0,0,0,0);
     gl.bindBuffer(gl.ARRAY_BUFFER,r.v);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,28,0);gl.enableVertexAttribArray(U.n);gl.vertexAttribPointer(U.n,3,gl.FLOAT,false,28,12);gl.enableVertexAttribArray(U.c);gl.vertexAttribPointer(U.c,1,gl.FLOAT,false,28,24);
     if(pick){gl.uniform1f(U.md,1);gl.uniform4f(U.col,((i+1)&255)/255,((i+1)>>8)/255,0,1)}else{gl.uniform1f(U.md,0);let c=hx(pint(p.zona));if(!on)c=c.map(q=>q*.25+.62);gl.uniform4f(U.col,...c,1);gl.uniform1f(U.en,enc&&on?1:0)}
     gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);gl.drawArrays(gl.TRIANGLES,0,r.n);
@@ -620,14 +666,14 @@ cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);pt.set(e
 cv.addEventListener("pointermove",e=>{const o=pt.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];pt.set(e.pointerId,[e.clientX,e.clientY]);if(pt.size===1){mov+=Math.abs(dx)+Math.abs(dy);if(e.shiftKey){pan[0]+=dx/cv.clientHeight*.7;pan[1]-=dy/cv.clientHeight*.7}else{yaw-=dx*.009;pit=clamp(pit+dy*.008,-1.2,1.55)}}else if(pt.size===2){const [a,b]=[...pt.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),c=[(a[0]+b[0])/2,(a[1]+b[1])/2];zoom=clamp(zoom*d0/Math.max(1,d),.15,2.5);d0=d;pan[0]+=(c[0]-c0[0])/cv.clientHeight*.7;pan[1]-=(c[1]-c0[1])/cv.clientHeight*.7;c0=c}pinta()});
 const fin=e=>{const o=pt.get(e.pointerId);pt.delete(e.pointerId);if(e.type==="pointerup"&&o&&mov<8&&gl){const r=cv.getBoundingClientRect();escena(1);const q=new Uint8Array(4);gl.readPixels(Math.round((o[0]-r.left)/r.width*cv.width),Math.round((1-(o[1]-r.top)/r.height)*cv.height),1,1,gl.RGBA,gl.UNSIGNED_BYTE,q);const i=q[3]===255?q[0]+q[1]*256-1:-1;escena();marca(i===sel||i>=A.pz.length?-1:i)}};
 cv.addEventListener("pointerup",fin);cv.addEventListener("pointercancel",fin);cv.addEventListener("wheel",e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(e.deltaY*.0012),.15,2.5);pinta()},{passive:false});
-$("#ex").oninput=e=>{ex=+e.target.value;pinta()};$("#vr").onclick=()=>{yaw=-.85;pit=.42;zoom=1;pan=[0,0];marca(-1)};$("#enc").onclick=e=>{enc=!enc;e.target.setAttribute("aria-pressed",enc);pinta()};
+$("#ex").oninput=e=>{ex=+e.target.value;pinta()};$("#vr").onclick=()=>{vista(pose);marca(-1)};$("#enc").onclick=e=>{enc=!enc;e.target.setAttribute("aria-pressed",enc);pinta()};
 addEventListener("resize",pinta);
 
 const dx=()=>document.querySelectorAll("#dxt button").forEach((b,i)=>{const o=!!S.uni===!!i;b.setAttribute("aria-pressed",o);b.classList.toggle("pri",o)});document.querySelectorAll("#dxt button").forEach((b,i)=>b.onclick=()=>{S.uni=!!i;guarda();dx()});dx();
 // ----- Todo junto -----
 function ir(t){tab=t;document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===t));for(const q of ["auto","piezas","cortar"])$("#t-"+q).hidden=q!==t;scrollTo(0,0);if(t==="piezas")piezas();if(t==="cortar"){corte();if(!LAM)pedirLam()}}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>ir(b.dataset.t));
-function todo(){A=auto(S);X1=peine(S.g);if(sel>=0)marca(-1);guarda();mallas();autos();casillas();avisos();resumen();if(tab==="piezas")piezas();if(tab==="cortar")corte();pedirLam();pinta()}
-todo();
+function todo(){A=auto(S);X1=peine(S.g);if(sel>=0)marca(-1);guarda();mallas();autos();bases();casillas();avisos();resumen();if(tab==="piezas")piezas();if(tab==="cortar")corte();pedirLam();pinta()}
+if(!(S.forma in NOM))S.forma=0;if(![0,1,2].includes(S.b))S.b=1;vista();todo();
 
 </script></body></html>
